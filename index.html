@@ -195,7 +195,7 @@ details.rec summary::-webkit-details-marker{display:none}
   <div class="card"><span class="muted">Itens comprados</span><b id="cpCnt">0</b></div>
   <div class="card"><span class="muted">Por dia (30 dias)</span><b id="cpDia">R$ 0,00</b></div>
  </div>
- <p class="muted">Marque o que comprou, escreva quanto pagou e, se quiser, quanto levou. Ex.: o plano pede 16 potes de iogurte (2,72 kg); se comprar 1 litro, ele mostra que cobre 37% do mês. Gramas e mililitros contam igual.</p>
+ <p class="muted">Marque o que comprou e escreva quanto pagou. Toque no lápis ✎ para editar qualquer item: nome, quantidade do mês e a embalagem em que você compra (ex.: ovos em bandeja de 20 a R$ 13,50). Aí é só dizer quantas comprou que ele calcula o total e quanto do mês está coberto.</p>
  <div class="card" style="margin-bottom:10px">
   <h3 style="font-size:20px;margin-bottom:8px">Adicionar item fora da lista</h3>
   <div class="form"><input id="cpN" placeholder="Produto" aria-label="Produto"><input id="cpQ" placeholder="Quantidade (ex.: 1 pacote)" aria-label="Quantidade"><input id="cpP" type="number" step="0.01" min="0" placeholder="Preço R$" aria-label="Preço"><button class="btn p" id="cpAdd">Adicionar</button></div>
@@ -363,11 +363,11 @@ const FRU=[['Maçã','1 média (130 g)',70],['Pera','1 média (150 g)',80],['Mel
 const EXT=[['Café com leite sem açúcar (150 ml)',90],['Café com leite com açúcar (150 ml + 2 colheres de chá)',130],['Cafezinho com açúcar',40],['Pão francês',140],['Pão francês com manteiga',180],['Pão de queijo médio',100],['Fatia de bolo simples',200],['Bolacha recheada (3 unidades)',150],['Bolacha água e sal (5 unidades)',130],['Chocolate ao leite (25 g)',135],['Brigadeiro',80],['Refrigerante comum (lata)',140],['Refrigerante zero (lata)',0],['Suco de caixinha (200 ml)',90],['Cerveja (lata)',150],['Coxinha frita grande',300],['Pastel de feira',280],['Fatia de pizza',280],['Hambúrguer de lanchonete',500],['Batata frita (porção pequena)',300],['Belisco na cozinha (estimativa)',100],['Fruta extra (1 porção)',70]];
 const QUICK=[['Tapioca com ovo','50 g de goma (3 colheres) + 2 ovos mexidos sem óleo',320,'Espalhe a goma na frigideira, vire, recheie com o ovo.'],['Pão integral com ovo mexido','2 fatias de pão integral + 2 ovos mexidos + tomate',330,'Mexa os ovos na frigideira antiaderente e monte o sanduíche.'],['Ovos cozidos com banana','3 ovos cozidos + 1 banana',300,'Se os ovos já estiverem cozidos, é só descascar.'],['Iogurte com banana e aveia','1 iogurte natural + 1 banana + 20 g de aveia',300,'Corte a banana e misture tudo no pote.'],['Cuscuz de micro-ondas com ovo','50 g de flocão + 100 ml de água + 1 ovo + 1 fatia de muçarela',335,'Hidrate 10 min, misture o ovo, micro-ondas 3 min.'],['Crepioca','2 ovos + 2 colheres de goma de tapioca + 20 g de queijo',280,'Bata tudo com um garfo e doure dos dois lados.'],['Sanduíche de frango desfiado','2 fatias de pão integral + 80 g de frango desfiado + 1 colher de iogurte + milho',320,'Misture o recheio e monte. Na geladeira, dura 2 dias.'],['Pipoca com ovos','40 g de milho de pipoca + 5 ml de óleo + 2 ovos cozidos',320,'Estoure a pipoca na panela com pouco óleo.'],['Milho cozido com ovos','1 espiga de milho + 2 ovos cozidos',250,'Milho cozido dura 3 dias na geladeira.']];
 const CP=[
-['Carnes e ovos',[['peito','Peito de frango','6 kg',6000,'g'],['coxa','Coxa e sobrecoxa','6,5 kg com osso (ou 4,5 kg desossada)',6500,'g'],['patinho','Carne moída de patinho','1,25 kg',1250,'g'],['ovos','Ovos','7 bandejas de 30 (cerca de 190)',190,'un']]],
+['Carnes e ovos',[['peito','Peito de frango','6 kg',6000,'g'],['coxa','Coxa e sobrecoxa','6,5 kg com osso (ou 4,5 kg desossada)',6500,'g'],['patinho','Carne moída de patinho','1,25 kg',1250,'g'],['ovos','Ovos','10 bandejas de 20 (cerca de 190 ovos)',190,'un',{nm:'bandeja',tam:20}]]],
 ['Legumes e verduras (mês)',[['abobora','Abóbora cabotiá','5,5 kg (3 a 4 médias)',5500,'g'],['batata','Batata','2,5 kg',2500,'g'],['bdoce','Batata-doce','1 kg',1000,'g'],['cenoura','Cenoura','1,5 kg',1500,'g'],['beterraba','Beterraba','700 g',700,'g'],['cebola','Cebola','1,5 kg + 1 cebola roxa',1500,'g'],['alho','Alho','2 cabeças',2,'un'],['repolho','Repolho','2',2,'un'],['chuchu','Chuchu','5',5,'un']]],
 ['Legumes e verduras (por semana)',[['abobrinha','Abobrinha','10 no mês (6, 1, 2, 1)',10,'un'],['brocolis','Brócolis','3 maços (semanas 2, 3, 4)',3,'un'],['couve','Couve-flor','3 pequenas (semanas 1, 2, 4)',3,'un'],['espinafre','Espinafre','2 maços (semanas 2 e 4)',2,'un'],['alface','Alface','2 pés por semana (8)',8,'un'],['tomate','Tomate','1 kg por semana (4 kg)',4000,'g'],['tcereja','Tomate cereja','1 bandeja por semana (3)',3,'un'],['pepino','Pepino','1 por semana (4)',4,'un'],['cheiro','Cheiro-verde e hortelã','1 maço por semana + 1 hortelã',5,'un'],['limao','Limão','3 por semana (12)',12,'un']]],
 ['Frutas (por semana)',[['melao','Melão','1 por semana (4)',4,'un'],['abacaxi','Abacaxi','1 por semana (4)',4,'un'],['melancia','Melancia pequena','1 por semana (4)',4,'un'],['maca','Maçã','4 por semana (16)',16,'un'],['pera','Pera ou laranja','4 por semana (16)',16,'un'],['uva','Uva ou mamão','1 por semana (4)',4,'un'],['banana','Banana (só marido)','4 a 5 por semana (18)',18,'un']]],
-['Geladeira',[['iogurte','Iogurte natural','16 potes de 170 g (2,72 kg)',2720,'g'],['mucarela','Muçarela','600 g',600,'g'],['requeijao','Requeijão light','2 potes de 200 g',400,'g'],['ricota','Ricota','1 peça de cerca de 400 g',400,'g'],['leite','Leite','1 litro',1000,'g'],['manteiga','Manteiga','1 pote pequeno',1,'un']]],
+['Geladeira',[['iogurte','Iogurte natural','16 potes de 170 g (2,72 kg)',2720,'g',{nm:'pote',tam:170}],['mucarela','Muçarela','600 g',600,'g'],['requeijao','Requeijão light','2 potes de 200 g',400,'g'],['ricota','Ricota','1 peça de cerca de 400 g',400,'g'],['leite','Leite','1 litro',1000,'g'],['manteiga','Manteiga','1 pote pequeno',1,'un']]],
 ['Mercearia',[['grao','Grão-de-bico seco','1 kg',1000,'g'],['arroz','Arroz','1 kg',1000,'g'],['feijao','Feijão','1 kg',1000,'g'],['aveia','Aveia em flocos','500 g',500,'g'],['flocao','Flocão de milho','500 g',500,'g'],['goma','Goma de tapioca','500 g',500,'g'],['fquibe','Farinha de quibe','500 g',500,'g'],['frosca','Farinha de rosca','500 g',500,'g'],['espaguete','Macarrão espaguete','1 pacote',500,'g'],['parafuso','Macarrão parafuso','1 pacote',500,'g'],['molho','Molho de tomate','4 sachês de 340 g',1360,'g'],['milho','Milho em lata','4 latas',4,'un'],['gelatina','Gelatina diet','9 caixinhas',9,'un'],['pao','Pão de forma integral','1 pacote',1,'un'],['azeite','Azeite','1 garrafa',1,'un'],['oleo','Óleo','1 garrafa',1,'un'],['maionese','Maionese','1 pote pequeno',1,'un'],['opc','Azeitona roxa e chia (opcionais)','1 de cada',2,'un'],['temp','Temperos (páprica, cominho, orégano, alecrim, noz-moscada, canela)','conferir em casa',0,'un']]]];
 
 /* ---------- ARMAZENAMENTO (Supabase) ---------- */
@@ -486,24 +486,54 @@ $('#rList').addEventListener('change',async e=>{const id=e.target.dataset.foto;i
 
 /* ---------- COMPRAS ---------- */
 const UN={g:1,kg:1000,ml:1,L:1000,un:1};
-function rCompras(){const st=col('compras');let tot=0,cnt=0,all=0;
- const row=(id,n,q,base,u,custom)=>{const s=st[id]||{};all++;if(s.ok)cnt++;tot+=Number(s.pr)||0;
-  let cov='';if(s.bq&&base){const v=s.bq*(UN[s.bu||(u==='un'?'un':'g')]||1),pc=Math.round(v/base*100);cov=`<span class="cov ${pc>=100?'full':''}">cobre ${pc}%</span>`}
-  const uo=u==='un'?['un']:['g','kg','ml','L'];
-  return `<div class="it ${s.ok?'ok':''}"><input type="checkbox" class="chk" data-cp="${esc(id)}" data-f="ok" ${s.ok?'checked':''} aria-label="Comprado"><div><div class="nm"><b>${esc(n)}</b></div><span class="muted">${esc(q)}</span> ${cov}</div>${custom?`<button class="btn s" data-cpdel="${esc(id)}" aria-label="Remover item">✕</button>`:'<span></span>'}
-  <div class="in"><input type="number" step="0.01" min="0" placeholder="R$" value="${s.pr??''}" data-cp="${esc(id)}" data-f="pr" aria-label="Preço pago">${custom?'':`<input type="number" step="0.1" min="0" placeholder="comprei" value="${s.bq??''}" data-cp="${esc(id)}" data-f="bq" aria-label="Quantidade comprada"><select data-cp="${esc(id)}" data-f="bu" aria-label="Unidade">${uo.map(o=>`<option ${((s.bu||uo[0])===o)?'selected':''}>${o}</option>`).join('')}</select>`}</div></div>`};
- let h=CP.map(([c,its])=>`<div class="cat"><h3>${c}</h3>${its.map(i=>row(i[0],i[1],i[2],i[3],i[4],false)).join('')}</div>`).join('');
+let cpEd=null;
+const nb=v=>{const x=parseFloat(String(v??'').replace(',','.'));return isNaN(x)?null:x};
+const n2=v=>v==null?'':String(v).replace('.',',');
+function itemOf(def,s){/* junta o item padrão com o que vocês editaram */
+ const d=def||[];return {n:s.n??d[1]??'',q:s.q??d[2]??'',base:s.base??d[3]??0,u:s.u??d[4]??'un',pk:s.pk!==undefined?s.pk:(d[5]||null)}}
+function precoOf(s,it){if(it.pk&&it.pk.pr!=null&&s.pn!=null)return s.pn*it.pk.pr;if(!it.pk&&it.u!=='un'&&s.pkg!=null&&s.bq)return s.bq*(UN[s.bu||'kg']||1)/1000*s.pkg;return Number(s.pr)||0}
+function rCompras(){const st=col('compras');let tot=0,cnt=0,all=0;const hid=[];
+ const row=(id,def,custom)=>{const s=st[id]||{},it=itemOf(def,s);if(s.hide){hid.push([id,it]);return ''}
+  all++;if(s.ok)cnt++;const pr=precoOf(s,it);tot+=pr;
+  let have=null;if(it.pk&&s.pn!=null)have=s.pn*(it.pk.tam||0);else if(s.bq)have=s.bq*(UN[s.bu||(it.u==='un'?'un':'kg')]||1);
+  const cov=have!=null&&it.base?(pc=>`<span class="cov ${pc>=100?'full':''}">cobre ${pc}%</span>`)(Math.round(have/it.base*100)):'';
+  const uo=it.u==='un'?['un']:['g','kg','ml','L'],uu=it.u==='un'?'':it.u;
+  if(cpEd===id)return `<div class="it" style="display:block"><div class="card" style="background:var(--bg)"><b>Editar item</b>
+   <div class="form" style="margin-top:8px"><input data-e="n" value="${esc(it.n)}" placeholder="Nome" aria-label="Nome"><input data-e="q" value="${esc(it.q)}" placeholder="O que comprar no mês (texto)" aria-label="Quantidade do mês"></div>
+   <div class="form" style="margin-top:8px"><input data-e="base" type="text" inputmode="decimal" value="${n2(it.base||'')}" placeholder="Meta do mês (número)" aria-label="Meta do mês"><select data-e="u" aria-label="Unidade da meta"><option value="g" ${it.u!=='un'?'selected':''}>gramas / ml</option><option value="un" ${it.u==='un'?'selected':''}>unidades</option></select></div>
+   <p class="muted" style="margin:8px 0 4px">Embalagem (opcional): como você costuma comprar</p>
+   <div class="form"><input data-e="pnm" value="${esc(it.pk?it.pk.nm:'')}" placeholder="Nome (ex.: bandeja, pote, pacote)" aria-label="Nome da embalagem"><input data-e="ptam" type="text" inputmode="decimal" value="${n2(it.pk?it.pk.tam:'')}" placeholder="Quanto vem (ex.: 20)" aria-label="Quanto vem na embalagem"><input data-e="ppr" type="text" inputmode="decimal" value="${n2(it.pk?it.pk.pr:'')}" placeholder="Preço de cada R$" aria-label="Preço de cada embalagem"></div>
+   <div class="form" style="margin-top:10px"><button class="btn p" data-sv="${esc(id)}">Salvar</button><button class="btn" data-cx="1">Cancelar</button><button class="btn" data-hd="${esc(id)}">${custom?'Apagar item':'Tirar da lista'}</button></div></div></div>`;
+  const pkTxt=it.pk?`${esc(it.pk.nm)} de ${n2(it.pk.tam)}${uu?(' '+uu):''}`:'';
+  const inputs=it.pk?`<span class="muted">Comprei</span><input type="text" inputmode="decimal" placeholder="qtd" value="${n2(s.pn)}" data-cp="${esc(id)}" data-f="pn" aria-label="Quantas embalagens" style="width:80px"><span class="muted">${pkTxt} a R$</span><input type="text" inputmode="decimal" placeholder="cada" value="${n2(it.pk.pr)}" data-cp="${esc(id)}" data-f="pkpr" aria-label="Preço de cada embalagem" style="width:90px">${pr?`<b>= ${brl(pr)}</b>`:''}`
+   :custom?`<input type="text" inputmode="decimal" placeholder="R$ total" value="${n2(s.pr)}" data-cp="${esc(id)}" data-f="pr" aria-label="Preço pago">`
+   :`<span class="muted">Comprei</span><input type="text" inputmode="decimal" placeholder="qtd" value="${n2(s.bq)}" data-cp="${esc(id)}" data-f="bq" aria-label="Quantidade comprada" style="width:80px"><select data-cp="${esc(id)}" data-f="bu" aria-label="Unidade">${uo.map(o=>`<option ${((s.bu||(it.u==='un'?'un':'kg'))===o)?'selected':''}>${o}</option>`).join('')}</select>${it.u!=='un'?`<span class="muted">a R$</span><input type="text" inputmode="decimal" placeholder="o kg" value="${n2(s.pkg)}" data-cp="${esc(id)}" data-f="pkg" aria-label="Preço do quilo" style="width:90px">`:''}${(it.u!=='un'&&s.pkg!=null&&s.bq)?`<b>= ${brl(pr)}</b>`:`<input type="text" inputmode="decimal" placeholder="R$ total" value="${n2(s.pr)}" data-cp="${esc(id)}" data-f="pr" aria-label="Preço pago" style="width:100px">`}`;
+  return `<div class="it ${s.ok?'ok':''}"><input type="checkbox" class="chk" data-cp="${esc(id)}" data-f="ok" ${s.ok?'checked':''} aria-label="Comprado"><div><div class="nm"><b>${esc(it.n)}</b></div><span class="muted">${esc(it.q)}</span> ${cov}</div><button class="btn s" data-ed="${esc(id)}" aria-label="Editar item">✎</button>
+  <div class="in">${inputs}</div></div>`};
+ let h=CP.map(([c,its])=>{const r=its.map(i=>row(i[0],i,false)).join('');return r?`<div class="cat"><h3>${c}</h3>${r}</div>`:''}).join('');
  const cus=Object.entries(st).filter(([k,v])=>v.custom).sort((a,b)=>(a[1].ts||0)-(b[1].ts||0));
- if(cus.length)h+=`<div class="cat"><h3>Fora da lista</h3>${cus.map(([k,v])=>row(k,v.n,v.q||'',0,'un',true)).join('')}</div>`;
- const f=document.activeElement&&document.activeElement.closest('#cpList')?[document.activeElement.dataset.cp,document.activeElement.dataset.f]:null;
+ const cr=cus.map(([k,v])=>row(k,null,true)).join('');if(cr)h+=`<div class="cat"><h3>Fora da lista</h3>${cr}</div>`;
+ if(hid.length)h+=`<details class="cat" style="margin-top:14px"><summary class="muted">Itens tirados da lista (${hid.length})</summary>${hid.map(([k,it])=>`<div class="ex"><span>${esc(it.n)}</span><button class="btn s" data-un="${esc(k)}">Voltar para a lista</button></div>`).join('')}</details>`;
+ const ae=document.activeElement,f=ae&&ae.closest('#cpList')&&ae.dataset.cp?[ae.dataset.cp,ae.dataset.f]:null;
  $('#cpList').innerHTML=h;
  if(f){const el=document.querySelector(`#cpList [data-cp="${CSS.escape(f[0]||'')}"][data-f="${f[1]}"]`);if(el&&el.tagName==='INPUT'&&el.type!=='checkbox'){el.focus();const L=el.value.length;try{el.setSelectionRange(L,L)}catch(e){}}}
  $('#cpTot').textContent=brl(tot);$('#cpCnt').textContent=cnt+' de '+all;$('#cpDia').textContent=brl(tot/30);}
+const defOf=id=>{for(const [,its] of CP)for(const i of its)if(i[0]===id)return i;return null};
 $('#cpList').addEventListener('change',e=>{const id=e.target.dataset.cp,f=e.target.dataset.f;if(!id)return;const s={...(get('compras/'+id)||{})};
- if(f==='ok')s.ok=e.target.checked;else if(f==='bu')s.bu=e.target.value;else{const v=e.target.value;s[f]=v===''?null:Number(v)}put('compras/'+id,s)});
-$('#cpList').addEventListener('click',e=>{const b=e.target.closest('[data-cpdel]');if(b)del('compras/'+b.dataset.cpdel)});
+ if(f==='ok')s.ok=e.target.checked;else if(f==='bu')s.bu=e.target.value;
+ else if(f==='pkpr'){const it=itemOf(defOf(id),s);s.pk={...(it.pk||{}),pr:nb(e.target.value)}}
+ else{s[f]=nb(e.target.value);if(f==='pn'&&s.pn)s.ok=true}
+ put('compras/'+id,s)});
+$('#cpList').addEventListener('click',e=>{const t=e.target;
+ const ed=t.closest('[data-ed]');if(ed){cpEd=ed.dataset.ed;rCompras();return}
+ if(t.closest('[data-cx]')){cpEd=null;rCompras();return}
+ const sv=t.closest('[data-sv]');if(sv){const id=sv.dataset.sv,box=sv.closest('.card'),v=k=>box.querySelector(`[data-e="${k}"]`).value.trim();
+  const s={...(get('compras/'+id)||{})};s.n=v('n')||s.n;s.q=v('q');s.base=nb(v('base'))||0;s.u=v('u');
+  s.pk=v('pnm')?{nm:v('pnm'),tam:nb(v('ptam'))||0,pr:nb(v('ppr'))}:null;cpEd=null;put('compras/'+id,s);toast('Item salvo');return}
+ const hd=t.closest('[data-hd]');if(hd){const id=hd.dataset.hd,s=get('compras/'+id)||{};cpEd=null;if(s.custom)del('compras/'+id);else put('compras/'+id,{...s,hide:true});return}
+ const un=t.closest('[data-un]');if(un){const id=un.dataset.un,s={...(get('compras/'+id)||{})};delete s.hide;put('compras/'+id,s)}});
 $('#cpAdd').onclick=()=>{const n=$('#cpN').value.trim();if(!n)return toast('Escreva o produto');const p=parseFloat($('#cpP').value);put('compras/x'+uid(),{custom:true,n,q:$('#cpQ').value.trim(),pr:isNaN(p)?null:p,ok:!isNaN(p),ts:Date.now()});$('#cpN').value='';$('#cpQ').value='';$('#cpP').value='';toast('Item adicionado')};
-let cz=0;$('#cpClear').onclick=()=>{if(!cz){cz=1;$('#cpClear').textContent='Toque de novo para zerar';setTimeout(()=>{cz=0;$('#cpClear').textContent='Zerar o mês'},3000);return}cz=0;$('#cpClear').textContent='Zerar o mês';Object.keys(col('compras')).forEach(k=>del('compras/'+k));toast('Lista zerada')};
+let cz=0;$('#cpClear').onclick=()=>{if(!cz){cz=1;$('#cpClear').textContent='Toque de novo para zerar';setTimeout(()=>{cz=0;$('#cpClear').textContent='Zerar o mês'},3000);return}cz=0;$('#cpClear').textContent='Zerar o mês';Object.entries(col('compras')).forEach(([k,v])=>{const s={...v};['ok','pr','bq','bu','pn'].forEach(f=>delete s[f]);put('compras/'+k,s)});toast('Compras zeradas; suas edições e preços por embalagem continuam')};
 
 /* ---------- CALORIAS / LANCHES / PROGRESSO ---------- */
 function rCal(){
