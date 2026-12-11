@@ -210,6 +210,7 @@ details.rec summary::-webkit-details-marker{display:none}
   <div class="card"><h3 style="font-size:20px">Lanches da tarde</h3><table id="kL"></table></div>
  </div>
  <div class="card" style="margin-top:14px"><h3 style="font-size:20px">Receitas (por porção de cada um)</h3><div class="scroll"><table class="stack" id="kR"></table></div></div>
+ <div class="card" style="margin-top:14px"><h3 style="font-size:20px">Almoço no Caseh (prato inteiro)</h3><p class="muted" style="margin:4px 0">Já conta o arroz, o feijão e a salada. Na aba Hoje você escolhe a mistura e a guarnição do dia.</p><div class="scroll"><table class="stack" id="kC"></table></div></div>
  <div class="card" style="margin-top:14px"><h3 style="font-size:20px">Extras do dia a dia</h3><table id="kE"></table></div>
 </section>
 
@@ -279,7 +280,16 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 /* ---------- DADOS DO PLANO ---------- */
 const META={L:{n:'Larissa',k:1300,alt:1.60,meta:65,agua:10},M:{n:'Marido',k:2000,alt:1.70,meta:null,agua:12}};
 const CAFE={L:['Café com leite 150 ml, sem açúcar',90],M:['Café com leite 150 ml + 1 pão francês com 2 ovos',390]};
-const CASEH={L:['Caseh: pese 120 g de arroz + 100 g de feijão, mistura do tamanho da palma da mão, salada à vontade; guarnição pesada no máximo 2 colheres',600],M:['Caseh: pese 150 g de arroz + 150 g de feijão, mistura um pouco maior que a palma, salada à vontade; guarnição pesada no máximo 3 colheres',760]};
+const CASEH={L:['Caseh: 120 g de arroz + 100 g de feijão + 150 g de peito de frango grelhado + salada à vontade',540],M:['Caseh: 150 g de arroz + 150 g de feijão + 180 g de peito de frango grelhado + salada à vontade',670]};
+/* almoço do Caseh: base (arroz + feijão + salada) + mistura + guarnição */
+const CB={L:290,M:370};
+const MIS=[['peito','Peito de frango grelhado (recomendado)','150 g','180 g',250,300,'A melhor escolha: feito por você, sem gordura.'],
+['strog','Strogonoff de frango','150 g','180 g',270,325,'Pegue mais frango e menos molho.'],
+['moida','Carne moída com batata','150 g','200 g',280,375,'Se vier muita batata, tire metade do arroz.'],
+['sobre','Sobrecoxa assada','150 g, sem pele','180 g, sem pele',315,380,'Tire a pele antes de comer.'],
+['bisteca','Bisteca','1 pequena, sem a gordura','1 média, sem a gordura',270,380,'Corte fora a capa de gordura da borda.'],
+['linguica','Linguiça frita (evite)','1 gomo','1½ gomo',250,375,'Muita gordura e pouca proteína: troque pelo peito de frango se der.']];
+const GUA=[['nada','Sem guarnição pesada (ou só vinagrete)',0,0],['pure','Purê',70,105],['farofa','Farofa',110,165],['batata','Batata gratinada ou frita',120,180],['outra','Outra guarnição',90,135]];
 const ALM={'5':[['150 g de filé de frango + 200 g de purê de batata + salada',560],['180 g de filé de frango + 300 g de purê + salada',710]],
 '7':[['Omelete de 3 ovos + 100 g de arroz + 100 g de feijão + 150 g de purê de abóbora',530],['Omelete de 4 ovos + 150 g de arroz + 150 g de feijão + 200 g de purê',740]],
 '10':[['150 g de strogonoff de sobrecoxa + 150 g de batata-doce + salada',610],['180 g de strogonoff + 250 g de batata-doce + salada',780]],
@@ -395,7 +405,7 @@ function planOf(date){
  for(const p of ['L','M']){
   const i=p==='L'?0:1;
   meals[p].push({id:'cafe',h:'9:30 · Café da manhã',c:'#a16207',t:CAFE[p][0],k:CAFE[p][1]});
-  if(row[0]==='C')meals[p].push({id:'alm',h:'11:00 · Almoço no Caseh',c:'var(--ab)',t:CASEH[p][0],k:CASEH[p][1]});
+  if(row[0]==='C')meals[p].push({id:'alm',h:'11:00 · Almoço no Caseh',c:'var(--ab)',t:CASEH[p][0],k:CASEH[p][1],caseh:true});
   else meals[p].push({id:'alm',h:'11:00 · Almoço',c:'var(--ab)',t:ALM[row[0]][i][0],k:ALM[row[0]][i][1],r:row[0]});
   const ln=LAN[dl[i]];meals[p].push({id:'lan',h:'16:00 · Lanche',c:'#ca8a04',t:ln[p][0],k:ln[p][1],r:ln.r});
   if(p==='L'){const j=JL[row[2][0]];meals.L.push({id:'jan',h:'Jantar',c:'var(--fo)',t:j[0],k:j[1],r:row[2][0]})}
@@ -411,17 +421,18 @@ function rHoje(){
  const MI=mesOf(ds);
  $('#hojeInfo').innerHTML=`<span class="tag" style="background:var(--fo);font-size:14px;padding:4px 12px">${esc(mesTxt(ds))}</span>${MI.antes?'':`<span class="meter" style="display:block;margin:8px 0;max-width:420px"><i style="width:${MI.dia/30*100}%"></i></span>`} `+(P.diff<0?'Mostrando como vai ser. ':'')+`Semana ${P.w+1} · ${DIAS[P.d]}${P.x!==null?' (dia '+(29+P.x)+')':''} · <a class="rl" id="cfgL">mudar o 1º dia do plano</a><span id="cfgB"></span>`;
  $('#hojeCols').innerHTML=['L','M'].map(p=>{
-  const ms=P.meals[p],ex=regs.filter(([k,v])=>v.p===p);
+  const ms=P.meals[p].map(m=>{if(!m.caseh)return m;const mi=MIS.find(x=>x[0]===(day['mis'+p]||'peito'))||MIS[0],gu=GUA.find(x=>x[0]===(day['gua'+p]||'nada'))||GUA[0],i=p==='L'?0:1;
+   return {...m,t:`${p==='L'?'120 g de arroz + 100 g de feijão':'150 g de arroz + 150 g de feijão'} + ${mi[1].replace(' (recomendado)','').replace(' (evite)','').toLowerCase()} (${mi[2+i]}) + salada à vontade${gu[0]==='nada'?'':' + '+gu[1].toLowerCase()+(p==='L'?' (2 colheres)':' (3 colheres)')}`,k:CB[p]+mi[4+i]+gu[2+i],dica:mi[6],sel:`<div class="form" style="margin-top:6px"><select data-mis="${p}" aria-label="Mistura de hoje">${MIS.map(x=>`<option value="${x[0]}" ${x[0]===mi[0]?'selected':''}>${esc(x[1])}</option>`).join('')}</select><select data-gua="${p}" aria-label="Guarnição">${GUA.map(x=>`<option value="${x[0]}" ${x[0]===gu[0]?'selected':''}>${esc(x[1])}</option>`).join('')}</select></div>`}}),ex=regs.filter(([k,v])=>v.p===p);
   const plan=ms.reduce((a,m)=>a+m.k,0),exk=ex.reduce((a,[k,v])=>a+(v.k||0),0),tot=plan+exk,pc=Math.min(100,tot/META[p].k*100);
   const ag=(day['agua'+p]||0);
   return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="font-size:24px">${META[p].n}${EU===p?' <span class="muted" style="font-size:15px">(você)</span>':''}</h3><span class="tag t${p}">meta ~${fmt(META[p].k)} kcal</span></div>
   <div class="tot"><b>${fmt(tot)}</b><span class="muted">kcal no dia (plano ${fmt(plan)}${exk?` + extras ${fmt(exk)}`:''})</span></div>
   <div class="meter"><i class="${tot>META[p].k*1.1?'over':''}" style="width:${pc}%"></i></div>
-  <div class="meals" style="margin-top:12px">${ms.map(m=>{const on=day[p+'_'+m.id];return `<div class="meal ${on?'done':''}" style="--c:${m.c}"><input type="checkbox" class="chk" data-eat="${p}_${m.id}" ${on?'checked':''} aria-label="Comi ${esc(m.h)}"><div><div class="h">${esc(m.h)}</div><div class="tx">${esc(m.t)}</div>${m.r&&RI[m.r]?`<a class="rl" data-rec="${m.r}">ver receita</a>`:''}</div><span class="k">${m.k}</span></div>`}).join('')}</div>
+  <div class="meals" style="margin-top:12px">${ms.map(m=>{const on=day[p+'_'+m.id];return `<div class="meal ${on?'done':''}" style="--c:${m.c}"><input type="checkbox" class="chk" data-eat="${p}_${m.id}" ${on?'checked':''} aria-label="Comi ${esc(m.h)}"><div><div class="h">${esc(m.h)}</div><div class="tx">${esc(m.t)}</div>${m.sel?m.sel+`<div class="muted">${esc(m.dica)}</div>`:''}${m.r&&RI[m.r]?`<a class="rl" data-rec="${m.r}">ver receita</a>`:''}</div><span class="k">${m.k}</span></div>`}).join('')}</div>
   ${ex.length?`<div style="margin-top:10px"><b>A mais</b>${ex.map(([k,v])=>`<div class="ex"><span>${esc(v.n)}</span><span><b>${fmt(v.k)}</b> kcal <button class="btn s" data-delreg="${esc(k)}" aria-label="Apagar">✕</button></span></div>`).join('')}</div>`:''}
   <div style="margin-top:12px"><b>Água</b> <span class="muted">${ag} de ${META[p].agua} copos de 250 ml</span><div class="water">${Array.from({length:META[p].agua},(_,i)=>`<button class="${i<ag?'f':''}" data-agua="${p}" data-i="${i+1}" aria-label="${i+1} copos"></button>`).join('')}</div></div></div>`}).join('');
 }
-$('#hojeCols').addEventListener('change',e=>{const c=e.target.dataset.eat;if(!c)return;const ds=$('#dSel').value,d={...(get('dias/'+ds)||{})};d[c]=e.target.checked;put('dias/'+ds,d)});
+$('#hojeCols').addEventListener('change',e=>{const ms=e.target.dataset.mis,gs=e.target.dataset.gua;if(ms||gs){const ds=$('#dSel').value,d={...(get('dias/'+ds)||{})};d[(ms?'mis':'gua')+(ms||gs)]=e.target.value;put('dias/'+ds,d);return}const c=e.target.dataset.eat;if(!c)return;const ds=$('#dSel').value,d={...(get('dias/'+ds)||{})};d[c]=e.target.checked;put('dias/'+ds,d)});
 $('#hojeCols').addEventListener('click',e=>{const b=e.target.closest('[data-agua]');if(b){const ds=$('#dSel').value,d={...(get('dias/'+ds)||{})},k='agua'+b.dataset.agua,i=+b.dataset.i;d[k]=d[k]===i?i-1:i;put('dias/'+ds,d)}const x=e.target.closest('[data-delreg]');if(x)del('registros/'+x.dataset.delreg)});
 $('#hojeInfo').addEventListener('click',e=>{if(e.target.id==='cfgL'){$('#cfgB').innerHTML=` <input type="date" id="cfgD" value="${iso(start())}" aria-label="Primeiro dia (segunda-feira)"> <button class="btn s p" id="cfgS">Salvar</button> <span class="muted">escolha uma segunda-feira</span>`}if(e.target.id==='cfgS'){const v=$('#cfgD').value;if(v){if(pd(v).getDay()!==1)return toast('Escolha uma segunda-feira');put('app/config',{inicio:v});toast('Plano atualizado')}}});
 const shift=n=>{const d=pd($('#dSel').value||iso(new Date()));d.setDate(d.getDate()+n);$('#dSel').value=iso(d);rHoje()};
@@ -500,6 +511,7 @@ function rCal(){
  const ls=Object.values(LAN);
  $('#kL').innerHTML='<tr><th>Lanche</th><th class="n">Larissa</th><th class="n">Marido</th></tr>'+ls.map(l=>`<tr><td>${esc((l.L||l.M)[0].replace(/ \+ 1 fruta$/,''))}</td><td class="n">${l.L?l.L[1]:'—'}</td><td class="n">${l.M?l.M[1]:'—'}</td></tr>`).join('');
  $('#kR').innerHTML='<thead><tr><th>Receita</th><th>Larissa</th><th class="n">kcal</th><th>Marido</th><th class="n">kcal</th></tr></thead><tbody>'+R.filter(r=>r[2]!=='lan').map(r=>`<tr><td data-l="Receita"><a class="rl" data-rec="${r[0]}">${esc(r[1])}</a></td><td data-l="Larissa">${r[6]?esc(r[6][0]):'—'}</td><td class="n" data-l="kcal">${r[6]?r[6][1]:''}</td><td data-l="Marido">${r[7]?esc(r[7][0]):'—'}</td><td class="n" data-l="kcal">${r[7]?r[7][1]:''}</td></tr>`).join('')+'</tbody>';
+ $('#kC').innerHTML='<thead><tr><th>Mistura</th><th>Larissa</th><th class="n">kcal</th><th>Marido</th><th class="n">kcal</th></tr></thead><tbody>'+MIS.map(m=>`<tr><td data-l="Mistura"><b>${esc(m[1])}</b><br><span class="muted">${esc(m[6])}</span></td><td data-l="Larissa">${esc(m[2])}</td><td class="n" data-l="kcal">${CB.L+m[4]}</td><td data-l="Marido">${esc(m[3])}</td><td class="n" data-l="kcal">${CB.M+m[5]}</td></tr>`).join('')+GUA.slice(1).map(g=>`<tr><td data-l="Guarnição">+ ${esc(g[1])}</td><td data-l="Larissa">2 colheres</td><td class="n" data-l="kcal">+${g[2]}</td><td data-l="Marido">3 colheres</td><td class="n" data-l="kcal">+${g[3]}</td></tr>`).join('')+'</tbody>';
  $('#kE').innerHTML='<tr><th>Item</th><th class="n">kcal</th></tr>'+EXT.map(x=>`<tr><td>${esc(x[0])}</td><td class="n">${x[1]}</td></tr>`).join('');}
 function rQuick(){$('#qList').innerHTML=QUICK.map((q,i)=>`<div class="card" style="border-top:7px solid var(--az)"><div style="display:flex;justify-content:space-between;gap:8px"><h3 style="font-size:20px">${q[0]}</h3><span class="tag tM">${q[2]} kcal</span></div><p style="margin:6px 0"><b>${q[1]}</b></p><p class="muted" style="margin:0 0 10px">${q[3]}</p><button class="btn s o" data-q="${i}">Anotar no dia de hoje</button></div>`).join('')}
 $('#qList').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;const q=QUICK[+b.dataset.q];put('registros/'+uid(),{data:iso(new Date()),p:'M',n:'Lanche rápido: '+q[0],k:q[2],ts:Date.now()});toast('Anotado no dia do marido')});
