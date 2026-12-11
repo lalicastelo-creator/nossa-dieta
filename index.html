@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Nossa Dieta</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#f97316">
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Nossa Dieta">
+<meta name="description" content="App de dieta do casal com cardápio do dia, dia de cozinhar, receitas com fotos, lista de compras com preços, tabela de calorias, lanches rápidos e acompanhamento de peso. Abas coloridas com checklists, somas automáticas de calorias e de gastos. Parece um caderno de receitas e planner de marmitas.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: alegre e prático, como um planner de geladeira.
+   IDEA: um caderno de feira e marmitas, com etiquetas coloridas por refeição.
+   PICTURE: o próprio dia de hoje — cartões de refeição dos dois lado a lado.
+   COLOUR and TYPE: abóbora #f97316 dominante, folha #16a34a de apoio, beterraba #db2777 de destaque; Fredoka + Nunito.
+   LAYOUT: barra de abas rolável, conteúdo em cartões, colunas que viram pilha no celular. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16120f);--card:light-dark(#fff7ed,#241c16);--line:light-dark(#fde2c8,#3a2d22);--ink:light-dark(#1f2328,#f5efe8);--mut:light-dark(#6b625a,#b8ab9d);--ab:#f97316;--abd:light-dark(#c2410c,#fdba74);--fo:#16a34a;--fod:light-dark(#15803d,#86efac);--be:#db2777;--bed:light-dark(#be185d,#f9a8d4);--az:#2563eb;--azd:light-dark(#1d4ed8,#93c5fd);--am:light-dark(#fef3c7,#3b2f12)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+button,input,select{font:inherit;font-size:16px}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--az);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--ab);color:#fff;padding:calc(14px + env(safe-area-inset-top)) max(4vw,14px,env(safe-area-inset-right)) 0 max(4vw,14px,env(safe-area-inset-left))}
+.hb{background:rgba(0,0,0,.18);color:#fff;border:0;border-radius:99px;padding:6px 12px;font-weight:800;font-size:13px;min-height:32px}
+#auth{position:fixed;inset:0;z-index:20;background:var(--ab);display:grid;place-items:center;padding:20px;overflow:auto}
+#auth[hidden]{display:none}
+#auth .box{background:var(--bg);color:var(--ink);border-radius:24px;padding:24px;width:min(420px,100%);display:grid;gap:10px}
+#auth h2{font-size:30px}
+#auth input,#auth select{width:100%}
+#auth .err{color:var(--bed);font-weight:700;min-height:1.2em;margin:0}
+#auth .lk{background:none;border:0;color:var(--abd);font-weight:800;text-decoration:underline;padding:6px 0;min-height:auto}
+.top .row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.top h1{font-size:clamp(26px,5vw,38px)}
+.top p{margin:2px 0 0;opacity:.95;font-weight:600}
+.st{margin-left:auto;font-size:13px;background:rgba(0,0,0,.18);padding:4px 10px;border-radius:99px}
+nav{display:flex;gap:6px;overflow-x:auto;padding:12px 0 0;scroll-snap-type:x proximity}
+nav a{flex:none;color:#fff;text-decoration:none;font-weight:800;padding:10px 14px;border-radius:14px 14px 0 0;background:rgba(255,255,255,.16);min-height:44px;display:flex;align-items:center;gap:6px}
+nav a.on{background:var(--bg);color:var(--abd)}
+main{max-width:1180px;margin:0 auto;padding:18px max(4vw,14px) 60px}
+.sec{display:none}.sec.on{display:block}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.bar h2{font-size:clamp(24px,4vw,32px);margin-right:auto}
+.btn{border:0;border-radius:12px;padding:10px 14px;min-height:44px;font-weight:800;background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.btn.p{background:var(--fo);color:#fff;border-color:var(--fo)}
+.btn.o{background:var(--ab);color:#fff;border-color:var(--ab)}
+.btn.s{padding:6px 10px;min-height:36px;font-size:14px}
+input,select{border:2px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);color:var(--ink);min-height:44px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px 16px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.g3{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+@media(max-width:760px){.g2{grid-template-columns:minmax(0,1fr)}}
+.muted{color:var(--mut);font-size:14px}
+.tag{display:inline-block;font-size:12px;font-weight:800;padding:2px 9px;border-radius:99px;color:#fff;white-space:nowrap}
+.tL{background:var(--be)}.tM{background:var(--az)}
+a.rl{color:var(--abd);font-weight:800;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#1f2328;color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mut)}
+td.n,th.n{text-align:right;white-space:nowrap}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mut);font-size:13px}.stack td:empty{display:none}}
+</style>
+<header class="top">
+ <div class="row">
+  <svg width="46" height="46" viewBox="0 0 46 46" aria-hidden="true"><ellipse cx="23" cy="27" rx="19" ry="15" fill="#fdba74"/><ellipse cx="23" cy="27" rx="8" ry="15" fill="#fb923c"/><path d="M23 12c0-5 3-8 7-8" stroke="#15803d" stroke-width="4" fill="none" stroke-linecap="round"/><ellipse cx="32" cy="7" rx="5" ry="3" fill="#22c55e"/></svg>
+  <div><h1>Nossa dieta</h1><p id="sub">Larissa e marido · cardápio, compras e calorias</p></div>
+  <span class="st" id="st">conectando…</span>
+  <button class="hb" id="instalar" hidden>Instalar app</button>
+  <button class="hb" id="sair">Sair</button>
+ </div>
+ <nav id="nav"></nav>
+</header>
+<main>
+
+<style>
+.meals{display:grid;gap:10px}
+.meal{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:start;background:var(--bg);border-radius:14px;padding:10px 12px;border-left:7px solid var(--c)}
+.meal .h{font-size:12px;font-weight:800;color:var(--c);text-transform:none}
+.meal .k{font-weight:800;white-space:nowrap}
+.chk{width:26px;height:26px;accent-color:var(--fo);margin-top:4px}
+.done{opacity:.6}.done .tx{text-decoration:line-through}
+.tot{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
+.tot b{font-family:Fredoka;font-size:30px}
+.meter{height:14px;background:var(--line);border-radius:99px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--fo);border-radius:99px}
+.meter i.over{background:var(--be)}
+.water{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.water button{width:36px;height:40px;border-radius:8px 8px 12px 12px;border:2px solid var(--azd);background:transparent;padding:0}
+.water button.f{background:var(--az)}
+.ex{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;border-top:1px dashed var(--line)}
+.form{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.form>*{flex:1 1 140px}
+</style>
+<section class="sec" id="hoje">
+ <div class="bar"><h2 id="hojeT">Hoje</h2>
+  <button class="btn s" id="dPrev" aria-label="Dia anterior">◀</button>
+  <input type="date" id="dSel" aria-label="Data">
+  <button class="btn s" id="dNext" aria-label="Próximo dia">▶</button>
+ </div>
+ <p class="muted" id="hojeInfo"></p>
+ <div class="g2" id="hojeCols"></div>
+ <div class="card" style="margin-top:14px">
+  <h3 style="font-size:22px;margin-bottom:8px">Comi algo a mais</h3>
+  <div class="form">
+   <select id="exP" aria-label="Quem"><option value="L">Larissa</option><option value="M">Marido</option></select>
+   <select id="exI" aria-label="O que comeu"></select>
+   <input id="exQ" type="number" min="0.5" step="0.5" value="1" aria-label="Quantidade" style="flex:0 1 90px">
+   <input id="exN" placeholder="Nome (se for outro)" aria-label="Nome do alimento">
+   <input id="exK" type="number" min="0" placeholder="kcal (se for outro)" aria-label="Calorias" style="flex:0 1 150px">
+   <button class="btn o" id="exAdd">Anotar</button>
+  </div>
+  <p class="muted" style="margin:8px 0 0">Escolha da lista para calcular sozinho, ou escreva o nome e as calorias. A quantidade multiplica as calorias.</p>
+ </div>
+</section>
+
+<section class="sec" id="semana">
+ <div class="bar"><h2>Cardápio da semana</h2><select id="wSel" aria-label="Semana"><option value="0">Semana 1</option><option value="1">Semana 2</option><option value="2">Semana 3</option><option value="3">Semana 4</option></select></div>
+ <p class="muted">Café às 9:30, almoço às 11:00, lanche às 16:00, jantar entre 19:30 e 20:30. De quarta a domingo o almoço é no Caseh. Dias 29 e 30: repita segunda e terça da semana 1.</p>
+ <div class="scroll"><table class="stack" id="wTab"></table></div>
+ <div class="card" style="margin-top:14px"><h3 style="font-size:20px;margin-bottom:6px">Totais do dia (com café e lanche)</h3><div class="scroll"><table id="wTot"></table></div></div>
+</section>
+
+<style>
+.ck{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px dashed var(--line)}
+.ck:first-of-type{border-top:0}
+.ck label{flex:1}
+.ck.ok label{text-decoration:line-through;opacity:.6}
+.grp{border-left:7px solid var(--c);margin-bottom:12px}
+.grp h3{font-size:20px;color:var(--c);margin-bottom:4px}
+.prog{font-family:Fredoka;font-size:26px}
+</style>
+<section class="sec" id="cozinhar">
+ <div class="bar"><h2>Dia de cozinhar</h2><select id="cSel" aria-label="Semana"><option value="0">Semana 1</option><option value="1">Semana 2</option><option value="2">Semana 3</option><option value="3">Semana 4</option></select><button class="btn s" id="cReset">Desmarcar tudo</button></div>
+ <p class="muted">Segunda de folga. Toque no nome para abrir a receita. <span class="prog" id="cProg"></span></p>
+ <div id="cList"></div>
+</section>
+
+<style>
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.chip{border:2px solid var(--line);background:var(--bg);border-radius:99px;padding:6px 14px;font-weight:800;min-height:40px;color:var(--ink)}
+.chip.on{background:var(--fo);border-color:var(--fo);color:#fff}
+details.rec{background:var(--card);border:2px solid var(--line);border-radius:18px;margin-bottom:10px;overflow:hidden}
+details.rec summary{list-style:none;cursor:pointer;padding:12px 14px;display:flex;gap:12px;align-items:center}
+details.rec summary::-webkit-details-marker{display:none}
+.num{flex:none;width:40px;height:40px;border-radius:12px;background:var(--ab);color:#fff;font-family:Fredoka;font-weight:700;display:grid;place-items:center}
+.rec .bd{padding:0 16px 16px}
+.rec h3{font-size:20px}
+.ph{width:100%;max-height:260px;object-fit:cover;border-radius:14px;margin:6px 0}
+.rec ul{margin:6px 0;padding-left:20px}
+.por{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
+.por div{background:var(--bg);border-radius:12px;padding:8px 10px}
+@media(max-width:600px){.por{grid-template-columns:minmax(0,1fr)}}
+.fl{display:inline-flex;align-items:center;gap:6px}
+.fl input{display:none}
+</style>
+<section class="sec" id="receitas">
+ <div class="bar"><h2>Receitas</h2><input id="rQ" type="search" placeholder="Buscar receita ou ingrediente" aria-label="Buscar receita" style="flex:1 1 220px"></div>
+ <div class="chips" id="rChips"></div>
+ <div id="rList"></div>
+</section>
+
+<style>
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.sum .card b{display:block;font-family:Fredoka;font-size:clamp(22px,4vw,32px)}
+@media(max-width:600px){.sum{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.it{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 12px;align-items:center;padding:10px 0;border-top:1px dashed var(--line)}
+.it .in{grid-column:2/4;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.it .in input{width:110px;min-height:40px;padding:6px 8px}
+.it .in select{min-height:40px;padding:6px}
+.it.ok .nm{text-decoration:line-through;opacity:.6}
+.cov{font-size:12px;font-weight:800;padding:2px 8px;border-radius:99px;background:var(--am);white-space:nowrap}
+.cov.full{background:var(--fo);color:#fff}
+.cat h3{font-size:20px;margin:16px 0 4px;color:var(--fod)}
+</style>
+<section class="sec" id="compras">
+ <div class="bar"><h2>Lista de compras do mês</h2><button class="btn s" id="cpClear">Zerar o mês</button></div>
+ <div class="sum">
+  <div class="card"><span class="muted">Gasto até agora</span><b id="cpTot">R$ 0,00</b></div>
+  <div class="card"><span class="muted">Itens comprados</span><b id="cpCnt">0</b></div>
+  <div class="card"><span class="muted">Por dia (30 dias)</span><b id="cpDia">R$ 0,00</b></div>
+ </div>
+ <p class="muted">Marque o que comprou, escreva quanto pagou e, se quiser, quanto levou. Ex.: o plano pede 16 potes de iogurte (2,72 kg); se comprar 1 litro, ele mostra que cobre 37% do mês. Gramas e mililitros contam igual.</p>
+ <div class="card" style="margin-bottom:10px">
+  <h3 style="font-size:20px;margin-bottom:8px">Adicionar item fora da lista</h3>
+  <div class="form"><input id="cpN" placeholder="Produto" aria-label="Produto"><input id="cpQ" placeholder="Quantidade (ex.: 1 pacote)" aria-label="Quantidade"><input id="cpP" type="number" step="0.01" min="0" placeholder="Preço R$" aria-label="Preço"><button class="btn p" id="cpAdd">Adicionar</button></div>
+ </div>
+ <div id="cpList"></div>
+</section>
+
+<section class="sec" id="calorias">
+ <div class="bar"><h2>Tabela de calorias</h2></div>
+ <div class="g2">
+  <div class="card"><h3 style="font-size:20px">Frutas (1 porção)</h3><table id="kF"></table></div>
+  <div class="card"><h3 style="font-size:20px">Lanches da tarde</h3><table id="kL"></table></div>
+ </div>
+ <div class="card" style="margin-top:14px"><h3 style="font-size:20px">Receitas (por porção de cada um)</h3><div class="scroll"><table class="stack" id="kR"></table></div></div>
+ <div class="card" style="margin-top:14px"><h3 style="font-size:20px">Extras do dia a dia</h3><table id="kE"></table></div>
+</section>
+
+<section class="sec" id="lanches">
+ <div class="bar"><h2>Lanche rápido do marido</h2></div>
+ <p class="muted">Para quando não tiver lanche pronto. Todos ficam entre 250 e 350 kcal e levam até 10 minutos.</p>
+ <div class="g3" id="qList"></div>
+</section>
+
+<style>
+.fig{position:relative;min-height:260px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.big{font-family:Fredoka;font-size:clamp(26px,5vw,40px);font-weight:700}
+</style>
+<section class="sec" id="progresso">
+ <div class="bar"><h2>Progresso</h2></div>
+ <div class="card" style="margin-bottom:14px"><div class="form"><select id="pP" aria-label="Quem"><option value="L">Larissa</option><option value="M">Marido</option></select><input type="date" id="pD" aria-label="Data"><input id="pK" type="number" step="0.1" min="30" placeholder="Peso em kg" aria-label="Peso"><button class="btn o" id="pAdd">Salvar peso</button></div><p class="muted" style="margin:8px 0 0">Pese-se uma vez por semana, no mesmo dia e horário, de manhã.</p></div>
+ <div class="g2" id="pCols"></div>
+ <div class="card" style="margin-top:14px">
+  <h3 style="font-size:22px;margin-bottom:8px">Medidas (cm)</h3>
+  <div class="form"><select id="mP" aria-label="Quem"><option value="L">Larissa</option><option value="M">Marido</option></select><input type="date" id="mD" aria-label="Data">
+   <input id="m_cin" type="number" step="0.5" placeholder="Cintura" aria-label="Cintura"><input id="m_abd" type="number" step="0.5" placeholder="Abdômen (umbigo)" aria-label="Abdômen"><input id="m_qua" type="number" step="0.5" placeholder="Quadril" aria-label="Quadril"><input id="m_pei" type="number" step="0.5" placeholder="Peito / busto" aria-label="Peito"><input id="m_bra" type="number" step="0.5" placeholder="Braço" aria-label="Braço"><input id="m_cox" type="number" step="0.5" placeholder="Coxa" aria-label="Coxa">
+   <button class="btn o" id="mAdd">Salvar medidas</button></div>
+  <p class="muted" style="margin:8px 0 0">Meça a cada 15 dias, de manhã, com a fita bem rente sem apertar. Pode preencher só algumas.</p>
+ </div>
+ <div class="g2" id="mCols" style="margin-top:14px"></div>
+ <h2 style="font-size:28px;margin:22px 0 10px">Nossos meses</h2>
+ <div class="g3" id="mesList"></div>
+</section>
+
+</main>
+<div class="toast" id="toast" role="status"></div>
+<div id="auth">
+ <form class="box" id="fLogin">
+  <svg width="64" height="64" viewBox="0 0 46 46" aria-hidden="true"><ellipse cx="23" cy="27" rx="19" ry="15" fill="#fdba74"/><ellipse cx="23" cy="27" rx="8" ry="15" fill="#fb923c"/><path d="M23 12c0-5 3-8 7-8" stroke="#15803d" stroke-width="4" fill="none" stroke-linecap="round"/><ellipse cx="32" cy="7" rx="5" ry="3" fill="#22c55e"/></svg>
+  <h2>Nossa Dieta</h2>
+  <p class="muted" style="margin:0">Entre com o seu e-mail e senha.</p>
+  <input type="email" id="aE" placeholder="E-mail" autocomplete="email" required aria-label="E-mail">
+  <input type="password" id="aS" placeholder="Senha (mínimo 6 letras ou números)" autocomplete="current-password" minlength="6" required aria-label="Senha">
+  <p class="err" id="aErr"></p>
+  <button class="btn o" type="submit" id="aBtn">Entrar</button>
+  <button class="lk" type="button" id="aTroca">Ainda não tenho conta: criar conta</button>
+ </form>
+ <form class="box" id="fCasal" hidden>
+  <h2>Quase lá!</h2>
+  <p class="muted" style="margin:0">Digite o código do casal (só vocês dois têm) e diga quem você é.</p>
+  <input id="cCod" placeholder="Código do casal" autocomplete="off" aria-label="Código do casal" style="text-transform:uppercase">
+  <select id="cQuem" aria-label="Quem é você"><option value="L">Sou a Larissa</option><option value="M">Sou o marido</option></select>
+  <input id="cNome" placeholder="Seu nome" aria-label="Seu nome">
+  <p class="err" id="cErr"></p>
+  <button class="btn o" type="submit">Entrar no app</button>
+  <button class="lk" type="button" id="cSair">Sair desta conta</button>
+ </form>
+</div>
+
+<script src="supabase.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const pd=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const fmt=n=>Math.round(n).toLocaleString('pt-BR');
+const brl=n=>'R$ '+(Number(n)||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+/* ---------- DADOS DO PLANO ---------- */
+const META={L:{n:'Larissa',k:1300,alt:1.60,meta:65,agua:10},M:{n:'Marido',k:2000,alt:1.70,meta:null,agua:12}};
+const CAFE={L:['Café com leite 150 ml, sem açúcar',90],M:['Café com leite 150 ml + 1 pão francês com 2 ovos',390]};
+const CASEH={L:['Caseh: pese 120 g de arroz + 100 g de feijão, mistura do tamanho da palma da mão, salada à vontade; guarnição pesada no máximo 2 colheres',600],M:['Caseh: pese 150 g de arroz + 150 g de feijão, mistura um pouco maior que a palma, salada à vontade; guarnição pesada no máximo 3 colheres',760]};
+const ALM={'5':[['150 g de filé de frango + 200 g de purê de batata + salada',560],['180 g de filé de frango + 300 g de purê + salada',710]],
+'7':[['Omelete de 3 ovos + 100 g de arroz + 100 g de feijão + 150 g de purê de abóbora',530],['Omelete de 4 ovos + 150 g de arroz + 150 g de feijão + 200 g de purê',740]],
+'10':[['150 g de strogonoff de sobrecoxa + 150 g de batata-doce + salada',610],['180 g de strogonoff + 250 g de batata-doce + salada',780]],
+'6':[['100 g de macarrão + 150 g de abobrinha + 80 g de cenoura + 150 g de sobrecoxa',600],['150 g de macarrão + 200 g de abobrinha + 100 g de cenoura + 180 g de sobrecoxa',750]],
+'8':[['200 g de batata assada + 150 g de coxa/sobrecoxa + 70 g de cenoura + 80 g de brócolis + salada',630],['300 g de batata + 180 g de frango + 120 g de cenoura + 130 g de brócolis + salada',820]],
+'2':[['1 porção de salada de macarrão (100 g de macarrão + 100 g de frango + legumes)',510],['1½ porção (150 g de macarrão + 150 g de frango + legumes)',770]]};
+const LAN={tap:{r:'tap',L:['Tapioca (30 g de goma) com 1 ovo + 1 fruta',260],M:['Tapioca (50 g de goma) com 2 ovos',320]},
+iog:{r:'iog',L:['Iogurte natural 170 g + 100 g de fruta + 20 g de aveia',250],M:['Iogurte natural 170 g + 1 banana + 20 g de aveia',300]},
+pan:{r:'15',M:['Panqueca de banana',340]},
+cox:{r:'13',M:['3 coxinhas fit + 1 fruta',330]},
+omf:{r:'20',L:['1 omelete de forno + 1 fruta',280],M:['1½ omelete de forno',310]},
+pas:{r:'pas',L:['1 fatia de pão integral com pastinha de 1 ovo + 1 fruta',260],M:['1 fatia de pão integral com pastinha de 2 ovos',310]},
+cus:{r:'cus',L:['Cuscuz (30 g de flocão) com 1 ovo, requeijão light e ½ fatia de muçarela',235],M:['Cuscuz (50 g de flocão) com 1 ovo, requeijão light e 1 fatia de muçarela',335]},
+pote:{r:'pote',L:['Pote de gelatina com iogurte e fruta + 1 ovo cozido',240],M:['Pote de gelatina com iogurte e fruta + 2 ovos cozidos',310]}};
+const JL={S7:['Salada completa: folhas + 50 g de frango + 2 ovos + 30 g de milho + 50 g de cenoura',320],
+S8:['Salada de ovos: repolho, tomate, cebola + 3 ovos + 30 g de milho',330],
+S9:['Salada de beterraba: alface + 60 g de frango + 2 ovos + 80 g de beterraba + 50 g de cenoura',340],
+S10:['Salada de repolho: repolho, tomate, cebola + 60 g de frango + 2 ovos + 30 g de milho',330],
+SG:['Salada de grão-de-bico: 100 g de grão cozido + 2 ovos + tomate, pepino, cebola',380]};
+const JM={'3':['750 g de sopa de abóbora + 2 ovos cozidos',500],'16':['3 metades de abobrinha recheada + 100 g de arroz + salada',550],'13':['6 coxinhas fit + salada',560],'4':['750 g de panelão + 2 ovos cozidos',480],'17':['5 charutos de repolho + salada',480],'19':['225 g de grão-de-bico refogado + 3 ovos + salada',520],'18':['Omelete de 3 ovos + 150 g de legumes + 100 g de arroz + salada',470],'9':['640 g de fricassê + salada',605],'12':['9 almôndegas de grão-de-bico + molho + 1 ovo + salada',620],'11':['2½ pedaços de quibe recheado + salada',680],
+S7m:['Salada: 80 g de frango + 3 ovos + 50 g de milho + 80 g de cenoura + folhas',470,'S7'],'1m':['Salada: 75 g de frango + 3 ovos + legumes + molho de iogurte + 30 g de milho',470,'1'],S8m:['Salada de ovos: 4 ovos + folhas + 30 g de milho',430,'S8']};
+const W=[
+[['5',['tap','tap'],['S7','3']],['7',['iog','pan'],['S9','16']],['C',['omf','cox'],['S10','13']],['C',['pas','omf'],['S8','3']],['C',['cus','pas'],['SG','16']],['C',['omf','cox'],['S9','13']],['C',['pote','omf'],['S7','S7m']]],
+[['10',['tap','cus'],['S10','4']],['6',['pas','pote'],['S7','17']],['C',['omf','omf'],['SG','19']],['C',['cus','tap'],['S9','4']],['C',['pote','pas'],['S8','17']],['C',['omf','omf'],['S10','19']],['C',['iog','pan'],['SG','18']]],
+[['8',['tap','pote'],['S9','9']],['2',['cus','omf'],['SG','12']],['C',['pas','cus'],['S7','3']],['C',['omf','tap'],['S10','9']],['C',['pote','omf'],['S8','12']],['C',['iog','pas'],['S9','3']],['C',['tap','pan'],['SG','1m']]],
+[['5',['cus','omf'],['SG','11']],['10',['pote','pote'],['S7','4']],['C',['pas','cox'],['S9','13']],['C',['omf','omf'],['S10','11']],['C',['pote','cus'],['SG','4']],['C',['iog','tap'],['S8','13']],['C',['tap','pas'],['S9','S8m']]]];
+const EXTRA=[['pas','pote'],['cus','cus']]; /* lanches dos dias 29 e 30 [Larissa, marido] */
+const DIAS=['Segunda','Terça','Quarta','Quinta','Sexta','Sábado','Domingo'];
+const COZ=[
+{l:[['3','Sopa de abóbora com frango — meia receita'],['16','Abobrinha recheada — 1 receita'],['13','Coxinha fit — 1½ receita (12 para os jantares, 6 para os lanches)']],n:[['20','Omelete de forno — 1 receita'],['','Cozinhar 1 dúzia de ovos'],['tap','Hidratar a goma de tapioca'],['pote','Montar os potes de gelatina com iogurte']],s:[['','250 g de frango cozido e desfiado'],['','1 dúzia de ovos cozidos'],['','100 g de grão-de-bico cozido']]},
+{l:[['4','Panelão de frango com legumes — meia receita'],['17','Charuto de repolho — 1 receita'],['19','Grão-de-bico refogado — meia receita']],n:[['20','Omelete de forno — 1 receita'],['','Cozinhar 1 dúzia de ovos'],['tap','Hidratar a goma de tapioca'],['pote','Montar os potes de gelatina com iogurte']],s:[['','250 g de frango cozido e desfiado'],['','1 dúzia de ovos cozidos'],['','200 g de grão-de-bico cozido']]},
+{l:[['9','Fricassê de abóbora — 1 receita'],['12','Almôndega de grão-de-bico — 1 receita'],['3','Sopa de abóbora com frango — meia receita']],n:[['20','Omelete de forno — 1 receita'],['','Cozinhar 1 dúzia de ovos'],['tap','Hidratar a goma de tapioca'],['pote','Montar os potes de gelatina com iogurte']],s:[['','250 g de frango cozido e desfiado'],['','1 dúzia de ovos cozidos'],['','200 g de grão-de-bico cozido']]},
+{l:[['11','Quibe de abóbora recheado — 1 receita'],['4','Panelão de frango com legumes — meia receita'],['13','Coxinha fit — 1 receita (3 para o lanche de quarta)']],n:[['20','Tirar do freezer as omeletes de forno que sobraram (4)'],['','Cozinhar 1 dúzia de ovos'],['tap','Hidratar a goma de tapioca'],['pote','Montar os potes de gelatina com iogurte']],s:[['','200 g de frango cozido e desfiado'],['','1 dúzia de ovos cozidos'],['','200 g de grão-de-bico cozido']]}];
+
+/* receitas: n nome, c categoria, k kcal resumo, rd rende, i ingredientes, L/M porção, p preparo */
+const R=[
+['1','Salada de frango com maionese leve','sal','Jantar (dom., semana 3)','1 prato',['Frango cozido desfiado','Alface, repolho, tomate, cenoura ralada, cebola','Molho: 20 g de iogurte + 5 g de maionese + limão'],['60 g de frango + 2 ovos + legumes',330],['75 g de frango + 3 ovos + legumes + 30 g de milho',470],'Misture o iogurte com a maionese e o limão. Junte os legumes picados, o frango e os ovos na hora de comer.'],
+['2','Salada de macarrão com frango','alm','Almoço','3 porções',['300 g de macarrão parafuso cozido e frio (130 g seco)','300 g de frango cozido e desfiado','40 g de cenoura ralada, 50 g de milho, 20 g de azeitona','75 g de tomate cereja, 50 g de cebola roxa, 40 g de muçarela','1 pé de alface americana','Molho: 1 iogurte natural (170 g) + 30 g de maionese + limão, orégano, pimenta calabresa'],['1 porção',510],['1½ porção',770],'Misture macarrão, frango e legumes. Bata o iogurte com a maionese, o limão e os temperos e junte na hora de servir, sobre a alface.'],
+['3','Sopa creme de abóbora com chuchu e frango','jan','Jantar do marido','3 kg (receita inteira)',['1 kg de abóbora cabotiá descascada','600 g de chuchu (3)','500 g de coxa e sobrecoxa sem pele e sem osso','100 g de cebola, 3 dentes de alho','10 ml de azeite','Água até cobrir (cerca de 1 litro)','Sal, pimenta, cheiro-verde'],null,['750 g + 2 ovos cozidos',500],'Cozinhe abóbora e chuchu na água e bata. Cozinhe o frango à parte e desfie. Refogue cebola e alho no azeite, junte o frango e o creme. Congela bem em potes de 1 litro.'],
+['4','Panelão cremoso de frango com legumes','jan','Jantar do marido','3 kg (receita inteira)',['600 g de coxa e sobrecoxa sem pele e sem osso, em cubos','300 g de abobrinha, 300 g de brócolis, 600 g de couve-flor','200 g de espinafre','100 g de cebola, 2 dentes de alho','10 ml de óleo','Água até cobrir, sal, pimenta, salsinha'],null,['750 g + 2 ovos cozidos',480],'Doure o frango com cebola e alho no óleo. Junte os legumes, cubra com água e cozinhe 20 minutos. Bata uma parte para ficar cremoso.'],
+['5','Filé de frango grelhado com purê de batata','alm','Almoço','para os dois',['450 g de filé de peito cru','600 g de batata com casca','70 ml de leite, 10 g de manteiga, noz-moscada','10 ml de óleo para grelhar','Salada à vontade'],['150 g de filé + 200 g de purê',560],['180 g de filé + 300 g de purê',710],'Tempere o filé com sal, alho e limão e grelhe. Cozinhe a batata e amasse com o leite morno e a manteiga. Dica: metade da batata pode ser abóbora ou couve-flor.'],
+['6','Espaguete de abobrinha e cenoura com sobrecoxa','alm','Almoço','para os dois',['100 g de espaguete seco (250 g cozido)','350 g de abobrinha e 180 g de cenoura em tiras','700 g de sobrecoxa com osso (330 g de carne pronta)','200 g de molho de tomate, 10 ml de azeite'],['100 g de macarrão + 150 g de abobrinha + 80 g de cenoura + 150 g de sobrecoxa',600],['150 g + 200 g + 100 g + 180 g',750],'Asse a sobrecoxa temperada a 200 °C por 40 minutos e tire a pele. Salteie as tiras de legumes 2 a 3 minutos e misture ao macarrão e ao molho.'],
+['7','Omelete, purê de abóbora, arroz e feijão','alm','Almoço','para os dois',['7 ovos, tomate e cebola picados','90 g de arroz cru, 100 g de feijão cru','500 g de abóbora com casca (purê sem manteiga)','10 ml de óleo'],['3 ovos + 100 g de arroz + 100 g de feijão + 150 g de purê',530],['4 ovos + 150 g + 150 g + 200 g',740],'Bata os ovos com sal, tomate e cebola e faça a omelete. Amasse a abóbora cozida com sal e noz-moscada.'],
+['8','Batata rústica com coxa e sobrecoxa e legumes','alm','Almoço','para os dois',['600 g de batata com casca','700 g de coxa e sobrecoxa com osso','190 g de cenoura, 210 g de brócolis','20 ml de azeite, alecrim, páprica'],['200 g de batata + 150 g de frango + 70 g de cenoura + 80 g de brócolis',630],['300 g + 180 g + 120 g + 130 g',820],'Pré-cozinhe a batata em gomos 5 a 8 minutos, tempere e asse a 200 °C. Asse o frango junto e tire a pele. Cozinhe os legumes no vapor.'],
+['9','Fricassê de abóbora com frango','jan','Jantar do marido','4 porções',['500 g de coxa e sobrecoxa cozidas e desfiadas','800 g de abóbora cabotiá cozida','90 g de requeijão light','60 g de muçarela ralada'],null,['1½ porção (640 g) + salada',605],'Coloque o frango num refratário. Bata a abóbora com um pouco da água do cozimento e o requeijão, cubra o frango, espalhe a muçarela e gratine.'],
+['10','Strogonoff fit com batata-doce','alm','Almoço','para os dois',['450 g de sobrecoxa sem pele em cubos','70 g de cebola, 120 g de tomate, 140 g de molho de tomate','140 g de iogurte natural','480 g de batata-doce com casca, alecrim','20 ml de azeite'],['150 g de strogonoff + 150 g de batata-doce',610],['180 g + 250 g',780],'Doure o frango com a cebola, junte tomate e molho e cozinhe 5 minutos. Desligue o fogo e misture o iogurte. Doure a batata-doce cozida em rodelas.'],
+['11','Quibe de abóbora recheado com frango','jan','Jantar do marido','8 pedaços',['250 g de farinha de quibe','1 kg de abóbora cabotiá','100 g de cebola, 2 dentes de alho, hortelã','15 ml de óleo','Recheio: 400 g de coxa e sobrecoxa desfiadas'],null,['2½ pedaços + salada',680],'Hidrate a farinha 30 minutos e esprema. Misture com a abóbora amassada e os temperos. Monte metade, o frango e o resto da massa. Asse a 180 °C por 30 minutos.'],
+['12','Almôndega de grão-de-bico ao molho','jan','Jantar do marido','24 almôndegas',['250 g de grão-de-bico seco','100 g de cenoura, 80 g de cebola, 2 dentes de alho','1 ovo, 40 g de farinha de rosca','15 ml de azeite','300 g de molho de tomate'],null,['9 almôndegas + molho + 1 ovo',620],'Deixe o grão de molho 12 h e cozinhe 20 min na pressão. Bata com os outros ingredientes, gele 1 h, modele bolinhas de 35 g e asse a 200 °C por 20 a 25 minutos.'],
+['13','Coxinha fit de frango com couve-flor','jan','Jantar do marido e lanche','16 coxinhas',['500 g de peito cozido e desfiado (700 g cru)','300 g de couve-flor cozida e bem espremida','80 g de cebola, 2 dentes de alho, 100 g de tomate','5 ml de óleo','Recheio: 150 g de ricota temperada','50 g de farinha de rosca'],['2 coxinhas no lanche',170],['6 no jantar (560) ou 3 no lanche',560],'Refogue cebola, alho, tomate e frango e bata com a couve-flor. Recheie com ricota, passe na farinha de rosca e asse a 180 °C por 35 minutos. Congela crua.'],
+['14','Bolinho de cenoura assado','lan','Lanche','12 bolinhos',['1 ovo, 300 g de cenoura ralada, 50 g de cebola','60 g de aveia ou farinha de trigo','10 ml de azeite, salsinha'],['4 bolinhos',180],['5 bolinhos + 1 ovo',300],'Misture tudo, molde com duas colheres e asse em forno médio-alto por 35 minutos.'],
+['15','Panqueca de banana (só marido)','lan','Lanche do marido','1 porção',['1 banana','2 ovos','20 g de aveia','Canela ou chocolate em pó 50%'],null,['Receita inteira',340],'Amasse a banana, bata com os ovos e junte aveia e canela. Faça panquecas pequenas na frigideira antiaderente.'],
+['16','Abobrinha recheada com carne moída','jan','Jantar do marido','8 metades',['4 abobrinhas (1 kg)','500 g de patinho moído','80 g de cebola, 2 dentes de alho, 150 g de tomate','200 g de molho de tomate','40 g de muçarela, 5 ml de azeite'],null,['3 metades + 100 g de arroz',550],'Tire o miolo das abobrinhas. Refogue a carne com cebola, alho, tomate, miolo e molho. Recheie, cubra com queijo e asse a 200 °C por 25 a 30 minutos.'],
+['17','Charuto de repolho com carne moída','jan','Jantar do marido','12 charutos',['12 folhas de repolho','500 g de patinho moído','60 g de arroz cru','80 g de cebola, 2 dentes de alho, hortelã','300 g de molho de tomate, 5 ml de azeite'],null,['5 charutos + salada',480],'Escalde as folhas. Misture carne crua, arroz cru e temperos, enrole e cozinhe no molho 40 minutos (ou 15 na pressão).'],
+['18','Omelete de legumes (jantar rápido)','jan','Jantar do marido','1 porção',['3 ovos','150 g de legumes (tomate, cebola, espinafre ou abobrinha)','5 ml de óleo','100 g de arroz cozido'],null,['Receita inteira',470],'Refogue os legumes, junte os ovos batidos e cozinhe tampado em fogo baixo.'],
+['19','Grão-de-bico refogado','jan','Jantar do marido','900 g',['250 g de grão-de-bico seco','100 g de cebola, 200 g de tomate, 2 dentes de alho','10 ml de azeite, páprica, cominho'],null,['225 g + 3 ovos cozidos + salada',520],'Cozinhe o grão. Refogue cebola e alho, junte tomate, o grão e meia concha da água do cozimento e cozinhe 5 minutos.'],
+['20','Omelete de forno de frango com brócolis','lan','Lanche','6 unidades',['4 ovos, 150 ml de leite','40 g de farinha de aveia','300 g de frango desfiado','100 g de brócolis picado','60 g de muçarela, tomate cereja, orégano, páprica'],['1 unidade + 1 fruta',280],['1½ unidade',310],'Misture ovos, leite e aveia; junte frango, brócolis e temperos. Divida em 6 forminhas de alumínio de 250 ml, cubra com queijo e tomate e asse a 180 °C por 25 a 30 minutos. Dura 4 dias na geladeira ou 1 mês no freezer; esquente na airfryer.'],
+['S7','Salada completa','sal','Jantar da Larissa','1 prato',['Folhas e tomate à vontade','50 g de frango cozido','2 ovos cozidos','30 g de milho, 50 g de cenoura','5 ml de azeite + limão'],['Prato acima',320],['80 g de frango + 3 ovos + 50 g de milho + 80 g de cenoura',470],'Monte na hora com o frango e os ovos preparados na folga.'],
+['S8','Salada de ovos','sal','Jantar da Larissa','1 prato',['Repolho, tomate e cebola à vontade','3 ovos cozidos','30 g de milho','5 ml de azeite + limão'],['Prato acima',330],['4 ovos + folhas + 30 g de milho',430],'Fatie o repolho bem fino e junte os ovos em gomos.'],
+['S9','Salada de beterraba','sal','Jantar da Larissa','1 prato',['Alface à vontade','60 g de frango cozido','2 ovos cozidos','80 g de beterraba, 50 g de cenoura','5 ml de azeite + limão'],['Prato acima',340],null,'Beterraba crua ralada ou cozida em cubos.'],
+['S10','Salada de repolho','sal','Jantar da Larissa','1 prato',['Repolho, tomate e cebola à vontade','60 g de frango cozido','2 ovos cozidos','30 g de milho','5 ml de azeite + limão'],['Prato acima',330],null,'Monte na hora.'],
+['SG','Salada de grão-de-bico','sal','Jantar da Larissa','1 prato',['100 g de grão-de-bico cozido','2 ovos cozidos','Tomate, pepino e cebola à vontade','5 ml de azeite + limão, cheiro-verde'],['Prato acima',380],null,'Use o grão cozido na folga.'],
+['tap','Tapioca com ovo','lan','Lanche','1 porção',['Goma de tapioca hidratada','Ovo mexido na frigideira antiaderente, sem óleo'],['30 g de goma + 1 ovo (+ 1 fruta)',260],['50 g de goma + 2 ovos',320],'Espalhe a goma na frigideira quente, vire e recheie com o ovo mexido. A goma hidratada dura 1 semana na geladeira.'],
+['pas','Pão integral com pastinha de ovo','lan','Lanche','1 porção',['1 fatia de pão integral','Ovo cozido amassado','Requeijão light e queijo ralado'],['1 ovo + 10 g de requeijão + 10 g de queijo (+ 1 fruta)',260],['2 ovos + 20 g de requeijão + 20 g de queijo',310],'Amasse os ovos com o requeijão, espalhe no pão, cubra com queijo e doure na airfryer.'],
+['cus','Cuscuz de micro-ondas recheado','lan','Lanche','1 porção',['Flocão de milho e o dobro de água','1 ovo','1 colher de sobremesa de requeijão light','Muçarela'],['30 g de flocão + 1 ovo + ½ fatia de muçarela',235],['50 g de flocão + 1 ovo + 1 fatia de muçarela',335],'Hidrate o flocão com água e sal por 10 minutos, recheie e leve ao micro-ondas por 2 a 3 minutos em pote untado ou de silicone.'],
+['pote','Pote de gelatina com iogurte e fruta','lan','Lanche','1 pote',['1 gelatina diet','1 iogurte natural (170 g)','½ colher de sopa de chia (opcional)','¼ de xícara de fruta picada'],['1 pote + 1 ovo cozido',240],['1 pote + 2 ovos cozidos',310],'Faça a gelatina com menos água, deixe firmar no pote, cubra com o iogurte com chia e a fruta. Dura 3 dias na geladeira.'],
+['iog','Iogurte com fruta e aveia','lan','Lanche','1 porção',['1 iogurte natural (170 g)','100 g de fruta picada','20 g de aveia'],['Porção acima',250],['Com 1 banana',300],'A aveia vai só na hora, para não amolecer.']];
+const RI={};R.forEach(r=>RI[r[0]]=r);
+const CATS=[['all','Todas'],['alm','Almoço'],['jan','Jantar do marido'],['sal','Saladas'],['lan','Lanches']];
+
+const FRU=[['Maçã','1 média (130 g)',70],['Pera','1 média (150 g)',80],['Melancia','1 fatia (200 g)',60],['Melão','1 fatia (200 g)',60],['Abacaxi','2 fatias (150 g)',75],['Laranja','1 média (150 g)',70],['Mamão','1 fatia (150 g)',60],['Uva','1 cacho pequeno (100 g)',70],['Banana (só marido)','1 média (100 g)',90]];
+const EXT=[['Café com leite sem açúcar (150 ml)',90],['Café com leite com açúcar (150 ml + 2 colheres de chá)',130],['Cafezinho com açúcar',40],['Pão francês',140],['Pão francês com manteiga',180],['Pão de queijo médio',100],['Fatia de bolo simples',200],['Bolacha recheada (3 unidades)',150],['Bolacha água e sal (5 unidades)',130],['Chocolate ao leite (25 g)',135],['Brigadeiro',80],['Refrigerante comum (lata)',140],['Refrigerante zero (lata)',0],['Suco de caixinha (200 ml)',90],['Cerveja (lata)',150],['Coxinha frita grande',300],['Pastel de feira',280],['Fatia de pizza',280],['Hambúrguer de lanchonete',500],['Batata frita (porção pequena)',300],['Belisco na cozinha (estimativa)',100],['Fruta extra (1 porção)',70]];
+const QUICK=[['Tapioca com ovo','50 g de goma (3 colheres) + 2 ovos mexidos sem óleo',320,'Espalhe a goma na frigideira, vire, recheie com o ovo.'],['Pão integral com ovo mexido','2 fatias de pão integral + 2 ovos mexidos + tomate',330,'Mexa os ovos na frigideira antiaderente e monte o sanduíche.'],['Ovos cozidos com banana','3 ovos cozidos + 1 banana',300,'Se os ovos já estiverem cozidos, é só descascar.'],['Iogurte com banana e aveia','1 iogurte natural + 1 banana + 20 g de aveia',300,'Corte a banana e misture tudo no pote.'],['Cuscuz de micro-ondas com ovo','50 g de flocão + 100 ml de água + 1 ovo + 1 fatia de muçarela',335,'Hidrate 10 min, misture o ovo, micro-ondas 3 min.'],['Crepioca','2 ovos + 2 colheres de goma de tapioca + 20 g de queijo',280,'Bata tudo com um garfo e doure dos dois lados.'],['Sanduíche de frango desfiado','2 fatias de pão integral + 80 g de frango desfiado + 1 colher de iogurte + milho',320,'Misture o recheio e monte. Na geladeira, dura 2 dias.'],['Pipoca com ovos','40 g de milho de pipoca + 5 ml de óleo + 2 ovos cozidos',320,'Estoure a pipoca na panela com pouco óleo.'],['Milho cozido com ovos','1 espiga de milho + 2 ovos cozidos',250,'Milho cozido dura 3 dias na geladeira.']];
+const CP=[
+['Carnes e ovos',[['peito','Peito de frango','6 kg',6000,'g'],['coxa','Coxa e sobrecoxa','6,5 kg com osso (ou 4,5 kg desossada)',6500,'g'],['patinho','Carne moída de patinho','1,25 kg',1250,'g'],['ovos','Ovos','7 bandejas de 30 (cerca de 190)',190,'un']]],
+['Legumes e verduras (mês)',[['abobora','Abóbora cabotiá','5,5 kg (3 a 4 médias)',5500,'g'],['batata','Batata','2,5 kg',2500,'g'],['bdoce','Batata-doce','1 kg',1000,'g'],['cenoura','Cenoura','1,5 kg',1500,'g'],['beterraba','Beterraba','700 g',700,'g'],['cebola','Cebola','1,5 kg + 1 cebola roxa',1500,'g'],['alho','Alho','2 cabeças',2,'un'],['repolho','Repolho','2',2,'un'],['chuchu','Chuchu','5',5,'un']]],
+['Legumes e verduras (por semana)',[['abobrinha','Abobrinha','10 no mês (6, 1, 2, 1)',10,'un'],['brocolis','Brócolis','3 maços (semanas 2, 3, 4)',3,'un'],['couve','Couve-flor','3 pequenas (semanas 1, 2, 4)',3,'un'],['espinafre','Espinafre','2 maços (semanas 2 e 4)',2,'un'],['alface','Alface','2 pés por semana (8)',8,'un'],['tomate','Tomate','1 kg por semana (4 kg)',4000,'g'],['tcereja','Tomate cereja','1 bandeja por semana (3)',3,'un'],['pepino','Pepino','1 por semana (4)',4,'un'],['cheiro','Cheiro-verde e hortelã','1 maço por semana + 1 hortelã',5,'un'],['limao','Limão','3 por semana (12)',12,'un']]],
+['Frutas (por semana)',[['melao','Melão','1 por semana (4)',4,'un'],['abacaxi','Abacaxi','1 por semana (4)',4,'un'],['melancia','Melancia pequena','1 por semana (4)',4,'un'],['maca','Maçã','4 por semana (16)',16,'un'],['pera','Pera ou laranja','4 por semana (16)',16,'un'],['uva','Uva ou mamão','1 por semana (4)',4,'un'],['banana','Banana (só marido)','4 a 5 por semana (18)',18,'un']]],
+['Geladeira',[['iogurte','Iogurte natural','16 potes de 170 g (2,72 kg)',2720,'g'],['mucarela','Muçarela','600 g',600,'g'],['requeijao','Requeijão light','2 potes de 200 g',400,'g'],['ricota','Ricota','1 peça de cerca de 400 g',400,'g'],['leite','Leite','1 litro',1000,'g'],['manteiga','Manteiga','1 pote pequeno',1,'un']]],
+['Mercearia',[['grao','Grão-de-bico seco','1 kg',1000,'g'],['arroz','Arroz','1 kg',1000,'g'],['feijao','Feijão','1 kg',1000,'g'],['aveia','Aveia em flocos','500 g',500,'g'],['flocao','Flocão de milho','500 g',500,'g'],['goma','Goma de tapioca','500 g',500,'g'],['fquibe','Farinha de quibe','500 g',500,'g'],['frosca','Farinha de rosca','500 g',500,'g'],['espaguete','Macarrão espaguete','1 pacote',500,'g'],['parafuso','Macarrão parafuso','1 pacote',500,'g'],['molho','Molho de tomate','4 sachês de 340 g',1360,'g'],['milho','Milho em lata','4 latas',4,'un'],['gelatina','Gelatina diet','9 caixinhas',9,'un'],['pao','Pão de forma integral','1 pacote',1,'un'],['azeite','Azeite','1 garrafa',1,'un'],['oleo','Óleo','1 garrafa',1,'un'],['maionese','Maionese','1 pote pequeno',1,'un'],['opc','Azeitona roxa e chia (opcionais)','1 de cada',2,'un'],['temp','Temperos (páprica, cominho, orégano, alecrim, noz-moscada, canela)','conferir em casa',0,'un']]]];
+
+/* ---------- ARMAZENAMENTO (Supabase) ---------- */
+const SB_URL='https://kgmfejyiojakzvsamwwm.supabase.co',SB_KEY='sb_publishable_fFzOf9W-npT3VbDa_Erx3w_Lkm2KXCW';
+let mem={},SB=null,EU=null,AS=null,mode='',PEND={};
+const LS='nossa-dieta-cache';
+const lsLoad=()=>{try{const o=JSON.parse(localStorage.getItem(LS)||'{}');mem=o.mem||{};PEND=o.pend||{}}catch(e){mem={};PEND={}}};
+const lsSave=()=>{try{localStorage.setItem(LS,JSON.stringify({mem,pend:PEND}))}catch(e){}};
+const col=c=>{const o={};for(const k in mem){const p=k.split('/');if(p[0]===c&&p.length===2)o[p[1]]=mem[k]}return o};
+const get=p=>mem[p];
+async function push(p){if(!SB||!EU)return;const v=PEND[p];try{let r;if(v===null)r=await SB.from('kv').delete().eq('path',p);else r=await SB.from('kv').upsert({path:p,data:v,updated_at:new Date().toISOString()});if(r.error)throw r.error;delete PEND[p];lsSave();if(!Object.keys(PEND).length&&mode!=='db'){mode='db';setSt()}}catch(e){mode='off';setSt()}}
+async function put(p,o){mem[p]=o;PEND[p]=o;lsSave();render();await push(p)}
+async function del(p){delete mem[p];PEND[p]=null;lsSave();render();await push(p)}
+async function flush(){for(const p of Object.keys(PEND))await push(p)}
+function setSt(){$('#st').textContent=mode==='db'?'sincronizado ✓':mode==='off'?'sem internet · salva depois':'conectando…'}
+
+/* ---------- NAVEGAÇÃO ---------- */
+const TABS=[['hoje','Hoje'],['semana','Semana'],['cozinhar','Cozinhar'],['receitas','Receitas'],['compras','Compras'],['calorias','Calorias'],['lanches','Lanche rápido'],['progresso','Progresso']];
+$('#nav').innerHTML=TABS.map(t=>`<a href="#${t[0]}" id="n-${t[0]}">${t[1]}</a>`).join('');
+let tab='hoje';
+function route(){const h=location.hash.slice(1);tab=TABS.some(t=>t[0]===h)?h:'hoje';TABS.forEach(t=>{$('#'+t[0]).classList.toggle('on',t[0]===tab);$('#n-'+t[0]).classList.toggle('on',t[0]===tab)})}
+addEventListener('hashchange',()=>{route();render()});
+function openRec(id){location.hash='receitas';setTimeout(()=>{const d=document.getElementById('r-'+id);if(d){d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'})}},60)}
+document.addEventListener('click',e=>{const a=e.target.closest('[data-rec]');if(a){e.preventDefault();openRec(a.dataset.rec)}});
+
+/* ---------- PLANO DO DIA ---------- */
+const start=()=>pd((get('app/config')||{}).inicio||'2027-01-04');
+function mesOf(date){const diff=Math.round((pd(date)-start())/864e5);if(diff<0)return {antes:true,faltam:-diff};return {m:Math.floor(diff/30)+1,dia:diff%30+1}}
+function mesTxt(date){const M=mesOf(date);if(M.antes)return `Começamos em ${start().toLocaleDateString('pt-BR')} · faltam ${M.faltam} dias`;return M.dia===30?`Último dia do mês ${M.m}!`:`Mês ${M.m} · dia ${M.dia} de 30`}
+function planOf(date){
+ let s=start(),diff=Math.round((pd(date)-s)/864e5),idx=((diff%30)+30)%30,w,d,x=null;
+ if(diff<0){w=0;d=(pd(date).getDay()+6)%7}else if(idx<28){w=Math.floor(idx/7);d=idx%7}else{w=0;d=idx-28;x=idx-28}
+ const row=W[w][d],dl=x===null?row[1]:EXTRA[x];
+ const meals={L:[],M:[]};
+ for(const p of ['L','M']){
+  const i=p==='L'?0:1;
+  meals[p].push({id:'cafe',h:'9:30 · Café da manhã',c:'#a16207',t:CAFE[p][0],k:CAFE[p][1]});
+  if(row[0]==='C')meals[p].push({id:'alm',h:'11:00 · Almoço no Caseh',c:'var(--ab)',t:CASEH[p][0],k:CASEH[p][1]});
+  else meals[p].push({id:'alm',h:'11:00 · Almoço',c:'var(--ab)',t:ALM[row[0]][i][0],k:ALM[row[0]][i][1],r:row[0]});
+  const ln=LAN[dl[i]];meals[p].push({id:'lan',h:'16:00 · Lanche',c:'#ca8a04',t:ln[p][0],k:ln[p][1],r:ln.r});
+  if(p==='L'){const j=JL[row[2][0]];meals.L.push({id:'jan',h:'Jantar',c:'var(--fo)',t:j[0],k:j[1],r:row[2][0]})}
+  else{const j=JM[row[2][1]];meals.M.push({id:'jan',h:'Jantar',c:'var(--fo)',t:j[0],k:j[1],r:j[2]||row[2][1]})}
+ }
+ return {w,d,x,meals,diff};
+}
+function rHoje(){
+ const ds=$('#dSel').value||iso(new Date());$('#dSel').value=ds;
+ const P=planOf(ds),day=get('dias/'+ds)||{},regs=Object.entries(col('registros')).filter(([k,v])=>v.data===ds);
+ const dt=pd(ds);
+ $('#hojeT').textContent=ds===iso(new Date())?'Hoje':DIAS[(dt.getDay()+6)%7];
+ const MI=mesOf(ds);
+ $('#hojeInfo').innerHTML=`<span class="tag" style="background:var(--fo);font-size:14px;padding:4px 12px">${esc(mesTxt(ds))}</span>${MI.antes?'':`<span class="meter" style="display:block;margin:8px 0;max-width:420px"><i style="width:${MI.dia/30*100}%"></i></span>`} `+(P.diff<0?'Mostrando como vai ser. ':'')+`Semana ${P.w+1} · ${DIAS[P.d]}${P.x!==null?' (dia '+(29+P.x)+')':''} · <a class="rl" id="cfgL">mudar o 1º dia do plano</a><span id="cfgB"></span>`;
+ $('#hojeCols').innerHTML=['L','M'].map(p=>{
+  const ms=P.meals[p],ex=regs.filter(([k,v])=>v.p===p);
+  const plan=ms.reduce((a,m)=>a+m.k,0),exk=ex.reduce((a,[k,v])=>a+(v.k||0),0),tot=plan+exk,pc=Math.min(100,tot/META[p].k*100);
+  const ag=(day['agua'+p]||0);
+  return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="font-size:24px">${META[p].n}${EU===p?' <span class="muted" style="font-size:15px">(você)</span>':''}</h3><span class="tag t${p}">meta ~${fmt(META[p].k)} kcal</span></div>
+  <div class="tot"><b>${fmt(tot)}</b><span class="muted">kcal no dia (plano ${fmt(plan)}${exk?` + extras ${fmt(exk)}`:''})</span></div>
+  <div class="meter"><i class="${tot>META[p].k*1.1?'over':''}" style="width:${pc}%"></i></div>
+  <div class="meals" style="margin-top:12px">${ms.map(m=>{const on=day[p+'_'+m.id];return `<div class="meal ${on?'done':''}" style="--c:${m.c}"><input type="checkbox" class="chk" data-eat="${p}_${m.id}" ${on?'checked':''} aria-label="Comi ${esc(m.h)}"><div><div class="h">${esc(m.h)}</div><div class="tx">${esc(m.t)}</div>${m.r&&RI[m.r]?`<a class="rl" data-rec="${m.r}">ver receita</a>`:''}</div><span class="k">${m.k}</span></div>`}).join('')}</div>
+  ${ex.length?`<div style="margin-top:10px"><b>A mais</b>${ex.map(([k,v])=>`<div class="ex"><span>${esc(v.n)}</span><span><b>${fmt(v.k)}</b> kcal <button class="btn s" data-delreg="${esc(k)}" aria-label="Apagar">✕</button></span></div>`).join('')}</div>`:''}
+  <div style="margin-top:12px"><b>Água</b> <span class="muted">${ag} de ${META[p].agua} copos de 250 ml</span><div class="water">${Array.from({length:META[p].agua},(_,i)=>`<button class="${i<ag?'f':''}" data-agua="${p}" data-i="${i+1}" aria-label="${i+1} copos"></button>`).join('')}</div></div></div>`}).join('');
+}
+$('#hojeCols').addEventListener('change',e=>{const c=e.target.dataset.eat;if(!c)return;const ds=$('#dSel').value,d={...(get('dias/'+ds)||{})};d[c]=e.target.checked;put('dias/'+ds,d)});
+$('#hojeCols').addEventListener('click',e=>{const b=e.target.closest('[data-agua]');if(b){const ds=$('#dSel').value,d={...(get('dias/'+ds)||{})},k='agua'+b.dataset.agua,i=+b.dataset.i;d[k]=d[k]===i?i-1:i;put('dias/'+ds,d)}const x=e.target.closest('[data-delreg]');if(x)del('registros/'+x.dataset.delreg)});
+$('#hojeInfo').addEventListener('click',e=>{if(e.target.id==='cfgL'){$('#cfgB').innerHTML=` <input type="date" id="cfgD" value="${iso(start())}" aria-label="Primeiro dia (segunda-feira)"> <button class="btn s p" id="cfgS">Salvar</button> <span class="muted">escolha uma segunda-feira</span>`}if(e.target.id==='cfgS'){const v=$('#cfgD').value;if(v){if(pd(v).getDay()!==1)return toast('Escolha uma segunda-feira');put('app/config',{inicio:v});toast('Plano atualizado')}}});
+const shift=n=>{const d=pd($('#dSel').value||iso(new Date()));d.setDate(d.getDate()+n);$('#dSel').value=iso(d);rHoje()};
+$('#dPrev').onclick=()=>shift(-1);$('#dNext').onclick=()=>shift(1);$('#dSel').onchange=rHoje;
+$('#exI').innerHTML=EXT.map((x,i)=>`<option value="${i}">${esc(x[0])} · ${x[1]} kcal</option>`).join('')+'<option value="o">Outro (escreva abaixo)</option>';
+$('#exAdd').onclick=()=>{const v=$('#exI').value,q=parseFloat($('#exQ').value)||1;let n,k;
+ if(v==='o'){n=$('#exN').value.trim();k=parseFloat($('#exK').value);if(!n||isNaN(k))return toast('Escreva o nome e as calorias')}else{n=EXT[v][0];k=EXT[v][1]}
+ put('registros/'+uid(),{data:$('#dSel').value,p:$('#exP').value,n:(q!==1?q+'× ':'')+n,k:Math.round(k*q),ts:Date.now()});$('#exN').value='';$('#exK').value='';$('#exQ').value=1;toast('Anotado')};
+
+/* ---------- SEMANA ---------- */
+function rSemana(){const w=+$('#wSel').value;
+ const tl={L:[],M:[]};
+ $('#wTab').innerHTML='<thead><tr><th>Dia</th><th>Refeição</th><th>Larissa</th><th class="n">kcal</th><th>Marido</th><th class="n">kcal</th></tr></thead><tbody>'+W[w].map((row,d)=>{
+  const P=planOf(iso(new Date(start().getTime()+(w*7+d)*864e5)));tl.L.push(P.meals.L.reduce((a,m)=>a+m.k,0));tl.M.push(P.meals.M.reduce((a,m)=>a+m.k,0));
+  return [1,2,3].map(i=>{const a=P.meals.L[i],b=P.meals.M[i];return `<tr><td data-l="Dia"><b>${i===1?DIAS[d]:''}</b></td><td data-l="Refeição">${esc(a.h)}</td><td data-l="Larissa">${esc(a.t)} ${a.r&&RI[a.r]?`<a class="rl" data-rec="${a.r}">receita</a>`:''}</td><td class="n" data-l="kcal">${a.k}</td><td data-l="Marido">${esc(b.t)} ${b.r&&RI[b.r]?`<a class="rl" data-rec="${b.r}">receita</a>`:''}</td><td class="n" data-l="kcal">${b.k}</td></tr>`}).join('')}).join('')+'</tbody>';
+ const s=a=>a.reduce((x,y)=>x+y,0);
+ $('#wTot').innerHTML=`<tr><th></th>${DIAS.map(d=>`<th class="n">${d.slice(0,3)}</th>`).join('')}<th class="n">Semana</th></tr>`+['L','M'].map(p=>`<tr><td><span class="tag t${p}">${META[p].n}</span></td>${tl[p].map(v=>`<td class="n">${fmt(v)}</td>`).join('')}<td class="n"><b>${fmt(s(tl[p]))}</b></td></tr>`).join('');
+}
+$('#wSel').onchange=rSemana;
+
+/* ---------- COZINHAR ---------- */
+function rCoz(){const w=+$('#cSel').value,C=COZ[w],st=(get('cozinhar/w'+(w+1))||{}).c||{};let tot=0,ok=0;
+ const grp=(key,t,c,arr)=>`<div class="card grp" style="--c:${c}"><h3>${t}</h3>${arr.map((it,i)=>{const k=key+i,on=!!st[k];tot++;if(on)ok++;return `<div class="ck ${on?'ok':''}"><input type="checkbox" class="chk" id="ck-${k}" data-ck="${k}" ${on?'checked':''}><label for="ck-${k}">${esc(it[1])}</label>${it[0]&&RI[it[0]]?`<a class="rl" data-rec="${it[0]}">receita</a>`:''}</div>`}).join('')}</div>`;
+ $('#cList').innerHTML=grp('l','Marmitas do marido (lotes)','var(--az)',C.l)+grp('n','Lanches da semana','#ca8a04',C.n)+grp('s','Para as saladas da Larissa','var(--be)',C.s)+grp('f','Frutas','var(--fo)',[['','Lavar, secar, picar e guardar as frutas em potes (menos banana e maçã)']]);
+ $('#cProg').textContent=` ${ok} de ${tot} feitos`;}
+$('#cSel').onchange=rCoz;
+$('#cList').addEventListener('change',e=>{const k=e.target.dataset.ck;if(!k)return;const w=+$('#cSel').value,p='cozinhar/w'+(w+1),d={c:{...((get(p)||{}).c||{})}};d.c[k]=e.target.checked;put(p,d)});
+let rs=0;$('#cReset').onclick=()=>{if(!rs){rs=1;$('#cReset').textContent='Toque de novo para confirmar';setTimeout(()=>{rs=0;$('#cReset').textContent='Desmarcar tudo'},3000);return}rs=0;$('#cReset').textContent='Desmarcar tudo';put('cozinhar/w'+(+$('#cSel').value+1),{c:{}})};
+
+/* ---------- RECEITAS ---------- */
+let rCat='all';
+$('#rChips').innerHTML=CATS.map(c=>`<button class="chip" data-cat="${c[0]}">${c[1]}</button>`).join('');
+$('#rChips').onclick=e=>{const b=e.target.closest('[data-cat]');if(b){rCat=b.dataset.cat;rRec()}};
+$('#rQ').oninput=()=>rRec();
+function rRec(){const q=$('#rQ').value.trim().toLowerCase(),fo=col('fotos');
+ document.querySelectorAll('#rChips .chip').forEach(b=>b.classList.toggle('on',b.dataset.cat===rCat));
+ const open=new Set([...document.querySelectorAll('details.rec[open]')].map(d=>d.id));
+ const list=R.filter(r=>(rCat==='all'||r[2]===rCat)&&(!q||(r[1]+' '+r[5].join(' ')).toLowerCase().includes(q)));
+ $('#rList').innerHTML=list.length?list.map(r=>{const f=fo[r[0]];const src=f?(f.url||(f.id?'/_blob/'+f.id:'')):'';
+  return `<details class="rec" id="r-${r[0]}" ${open.has('r-'+r[0])?'open':''}><summary><span class="num">${r[0].length<3?r[0]:'★'}</span><div><h3>${esc(r[1])}</h3><span class="muted">${esc(r[3])} · rende ${esc(r[4])}</span></div></summary><div class="bd">
+  ${src?`<img class="ph" src="${esc(src)}" alt="Foto de ${esc(r[1])}">`:''}
+  <label class="btn s fl">📷 ${src?'Trocar foto':'Pôr foto'}<input type="file" accept="image/*" data-foto="${r[0]}"></label>
+  <div class="por">${r[6]?`<div><span class="tag tL">Larissa</span><br>${esc(r[6][0])} · <b>${r[6][1]} kcal</b></div>`:''}${r[7]?`<div><span class="tag tM">Marido</span><br>${esc(r[7][0])} · <b>${r[7][1]} kcal</b></div>`:''}</div>
+  <b>Ingredientes</b><ul>${r[5].map(i=>`<li>${esc(i)}</li>`).join('')}</ul><b>Preparo</b><p style="margin:4px 0 0">${esc(r[8])}</p></div></details>`}).join(''):'<p class="muted">Nenhuma receita encontrada.</p>';}
+function shrink(file){return new Promise((ok,no)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const s=Math.min(1,700/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):no(),'image/jpeg',.75)};img.onerror=no;img.src=u})}
+$('#rList').addEventListener('change',async e=>{const id=e.target.dataset.foto;if(!id||!e.target.files[0])return;toast('Enviando foto…');
+ try{const b=await shrink(e.target.files[0]);
+  if(AS){const r=await AS.upload(new File([b],'receita-'+id+'.jpg',{type:'image/jpeg'}));put('fotos/'+id,{id:r.id,url:r.url})}
+  else{const u=await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(b)});put('fotos/'+id,{url:u})}
+  toast('Foto salva')}catch(err){toast('Não deu para salvar a foto')}});
+
+/* ---------- COMPRAS ---------- */
+const UN={g:1,kg:1000,ml:1,L:1000,un:1};
+function rCompras(){const st=col('compras');let tot=0,cnt=0,all=0;
+ const row=(id,n,q,base,u,custom)=>{const s=st[id]||{};all++;if(s.ok)cnt++;tot+=Number(s.pr)||0;
+  let cov='';if(s.bq&&base){const v=s.bq*(UN[s.bu||(u==='un'?'un':'g')]||1),pc=Math.round(v/base*100);cov=`<span class="cov ${pc>=100?'full':''}">cobre ${pc}%</span>`}
+  const uo=u==='un'?['un']:['g','kg','ml','L'];
+  return `<div class="it ${s.ok?'ok':''}"><input type="checkbox" class="chk" data-cp="${esc(id)}" data-f="ok" ${s.ok?'checked':''} aria-label="Comprado"><div><div class="nm"><b>${esc(n)}</b></div><span class="muted">${esc(q)}</span> ${cov}</div>${custom?`<button class="btn s" data-cpdel="${esc(id)}" aria-label="Remover item">✕</button>`:'<span></span>'}
+  <div class="in"><input type="number" step="0.01" min="0" placeholder="R$" value="${s.pr??''}" data-cp="${esc(id)}" data-f="pr" aria-label="Preço pago">${custom?'':`<input type="number" step="0.1" min="0" placeholder="comprei" value="${s.bq??''}" data-cp="${esc(id)}" data-f="bq" aria-label="Quantidade comprada"><select data-cp="${esc(id)}" data-f="bu" aria-label="Unidade">${uo.map(o=>`<option ${((s.bu||uo[0])===o)?'selected':''}>${o}</option>`).join('')}</select>`}</div></div>`};
+ let h=CP.map(([c,its])=>`<div class="cat"><h3>${c}</h3>${its.map(i=>row(i[0],i[1],i[2],i[3],i[4],false)).join('')}</div>`).join('');
+ const cus=Object.entries(st).filter(([k,v])=>v.custom).sort((a,b)=>(a[1].ts||0)-(b[1].ts||0));
+ if(cus.length)h+=`<div class="cat"><h3>Fora da lista</h3>${cus.map(([k,v])=>row(k,v.n,v.q||'',0,'un',true)).join('')}</div>`;
+ const f=document.activeElement&&document.activeElement.closest('#cpList')?[document.activeElement.dataset.cp,document.activeElement.dataset.f]:null;
+ $('#cpList').innerHTML=h;
+ if(f){const el=document.querySelector(`#cpList [data-cp="${CSS.escape(f[0]||'')}"][data-f="${f[1]}"]`);if(el&&el.tagName==='INPUT'&&el.type!=='checkbox'){el.focus();const L=el.value.length;try{el.setSelectionRange(L,L)}catch(e){}}}
+ $('#cpTot').textContent=brl(tot);$('#cpCnt').textContent=cnt+' de '+all;$('#cpDia').textContent=brl(tot/30);}
+$('#cpList').addEventListener('change',e=>{const id=e.target.dataset.cp,f=e.target.dataset.f;if(!id)return;const s={...(get('compras/'+id)||{})};
+ if(f==='ok')s.ok=e.target.checked;else if(f==='bu')s.bu=e.target.value;else{const v=e.target.value;s[f]=v===''?null:Number(v)}put('compras/'+id,s)});
+$('#cpList').addEventListener('click',e=>{const b=e.target.closest('[data-cpdel]');if(b)del('compras/'+b.dataset.cpdel)});
+$('#cpAdd').onclick=()=>{const n=$('#cpN').value.trim();if(!n)return toast('Escreva o produto');const p=parseFloat($('#cpP').value);put('compras/x'+uid(),{custom:true,n,q:$('#cpQ').value.trim(),pr:isNaN(p)?null:p,ok:!isNaN(p),ts:Date.now()});$('#cpN').value='';$('#cpQ').value='';$('#cpP').value='';toast('Item adicionado')};
+let cz=0;$('#cpClear').onclick=()=>{if(!cz){cz=1;$('#cpClear').textContent='Toque de novo para zerar';setTimeout(()=>{cz=0;$('#cpClear').textContent='Zerar o mês'},3000);return}cz=0;$('#cpClear').textContent='Zerar o mês';Object.keys(col('compras')).forEach(k=>del('compras/'+k));toast('Lista zerada')};
+
+/* ---------- CALORIAS / LANCHES / PROGRESSO ---------- */
+function rCal(){
+ $('#kF').innerHTML='<tr><th>Fruta</th><th>Porção</th><th class="n">kcal</th></tr>'+FRU.map(f=>`<tr><td>${f[0]}</td><td>${f[1]}</td><td class="n">${f[2]}</td></tr>`).join('');
+ const ls=Object.values(LAN);
+ $('#kL').innerHTML='<tr><th>Lanche</th><th class="n">Larissa</th><th class="n">Marido</th></tr>'+ls.map(l=>`<tr><td>${esc((l.L||l.M)[0].replace(/ \+ 1 fruta$/,''))}</td><td class="n">${l.L?l.L[1]:'—'}</td><td class="n">${l.M?l.M[1]:'—'}</td></tr>`).join('');
+ $('#kR').innerHTML='<thead><tr><th>Receita</th><th>Larissa</th><th class="n">kcal</th><th>Marido</th><th class="n">kcal</th></tr></thead><tbody>'+R.filter(r=>r[2]!=='lan').map(r=>`<tr><td data-l="Receita"><a class="rl" data-rec="${r[0]}">${esc(r[1])}</a></td><td data-l="Larissa">${r[6]?esc(r[6][0]):'—'}</td><td class="n" data-l="kcal">${r[6]?r[6][1]:''}</td><td data-l="Marido">${r[7]?esc(r[7][0]):'—'}</td><td class="n" data-l="kcal">${r[7]?r[7][1]:''}</td></tr>`).join('')+'</tbody>';
+ $('#kE').innerHTML='<tr><th>Item</th><th class="n">kcal</th></tr>'+EXT.map(x=>`<tr><td>${esc(x[0])}</td><td class="n">${x[1]}</td></tr>`).join('');}
+function rQuick(){$('#qList').innerHTML=QUICK.map((q,i)=>`<div class="card" style="border-top:7px solid var(--az)"><div style="display:flex;justify-content:space-between;gap:8px"><h3 style="font-size:20px">${q[0]}</h3><span class="tag tM">${q[2]} kcal</span></div><p style="margin:6px 0"><b>${q[1]}</b></p><p class="muted" style="margin:0 0 10px">${q[3]}</p><button class="btn s o" data-q="${i}">Anotar no dia de hoje</button></div>`).join('')}
+$('#qList').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;const q=QUICK[+b.dataset.q];put('registros/'+uid(),{data:iso(new Date()),p:'M',n:'Lanche rápido: '+q[0],k:q[2],ts:Date.now()});toast('Anotado no dia do marido')});
+function rProg(){const ps=Object.entries(col('pesos')).map(([k,v])=>({k,...v})).sort((a,b)=>a.data<b.data?-1:1);
+ $('#pCols').innerHTML=['L','M'].map(p=>{const a=ps.filter(x=>x.p===p),l=a[a.length-1],f=a[0];
+  const imc=l?(l.kg/(META[p].alt**2)).toFixed(1).replace('.',','):'—';
+  return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="font-size:24px">${META[p].n}</h3><span class="tag t${p}">${META[p].alt.toFixed(2).replace('.',',')} m</span></div>
+  ${l?`<div class="big">${String(l.kg).replace('.',',')} kg</div><p class="muted" style="margin:0">IMC ${imc}${a.length>1?` · ${l.kg<=f.kg?'perdeu':'ganhou'} ${Math.abs(l.kg-f.kg).toFixed(1).replace('.',',')} kg desde ${pd(f.data).toLocaleDateString('pt-BR')}`:''}${META[p].meta?` · meta ${META[p].meta} kg`:''}</p>
+  <div class="fig" data-ch="${p}" style="margin-top:8px"><svg></svg></div>
+  ${a.slice().reverse().slice(0,8).map(x=>`<div class="ex"><span>${pd(x.data).toLocaleDateString('pt-BR')}</span><span><b>${String(x.kg).replace('.',',')} kg</b> <button class="btn s" data-delp="${esc(x.k)}" aria-label="Apagar">✕</button></span></div>`).join('')}`:'<p class="muted">Nenhum peso anotado ainda. Anote o primeiro acima.</p>'}</div>`}).join('');
+ document.querySelectorAll('[data-ch]').forEach(fig=>{const a=ps.filter(x=>x.p===fig.dataset.ch),s=fig.querySelector('svg');
+  const draw=()=>{const Wd=fig.clientWidth,H=fig.clientHeight,pad=34;if(a.length<2){s.innerHTML=`<text x="${Wd/2}" y="${H/2}" text-anchor="middle" fill="currentColor" opacity=".6" font-size="14">Anote mais um peso para ver o gráfico</text>`;return}
+   const ks=a.map(x=>x.kg),mn=Math.min(...ks)-1,mx=Math.max(...ks)+1,X=i=>pad+i*(Wd-pad*2)/(a.length-1),Y=v=>pad/2+(mx-v)/(mx-mn)*(H-pad*1.5);
+   const c=fig.dataset.ch==='L'?'#db2777':'#2563eb';
+   s.innerHTML=`<polyline fill="none" stroke="${c}" stroke-width="3" points="${a.map((x,i)=>X(i)+','+Y(x.kg)).join(' ')}"/>`+a.map((x,i)=>`<circle cx="${X(i)}" cy="${Y(x.kg)}" r="5" fill="${c}"/>`).join('')+`<text x="${X(0)}" y="${H-4}" font-size="12" fill="currentColor" opacity=".7">${pd(a[0].data).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})}</text><text x="${X(a.length-1)}" y="${H-4}" font-size="12" text-anchor="end" fill="currentColor" opacity=".7">${pd(a[a.length-1].data).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})}</text>`};
+  draw();new ResizeObserver(draw).observe(fig)});}
+const MED=[['cin','Cintura'],['abd','Abdômen'],['qua','Quadril'],['pei','Peito / busto'],['bra','Braço'],['cox','Coxa']];
+function rMed(){const ms=Object.entries(col('medidas')).map(([k,v])=>({k,...v})).sort((a,b)=>a.data<b.data?-1:1);
+ $('#mCols').innerHTML=['L','M'].map(p=>{const a=ms.filter(x=>x.p===p);if(!a.length)return `<div class="card"><h3 style="font-size:22px">${META[p].n}</h3><p class="muted">Nenhuma medida anotada ainda.</p></div>`;
+  const first=k=>{const f=a.find(x=>x[k]);return f?f[k]:null},last=k=>{const f=a.slice().reverse().find(x=>x[k]);return f?f[k]:null};
+  return `<div class="card"><h3 style="font-size:22px;margin-bottom:6px">${META[p].n}</h3><table><tr><th>Medida</th><th class="n">Início</th><th class="n">Agora</th><th class="n">Diferença</th></tr>${MED.map(([k,n])=>{const f=first(k),l=last(k);if(f==null)return '';const d=l-f;return `<tr><td>${n}</td><td class="n">${String(f).replace('.',',')}</td><td class="n">${String(l).replace('.',',')}</td><td class="n"><b style="color:${d<0?'var(--fod)':d>0?'var(--bed)':'inherit'}">${d===0?'—':(d>0?'+':'')+d.toFixed(1).replace('.',',')+' cm'}</b></td></tr>`}).join('')}</table>
+  <details style="margin-top:8px"><summary class="muted">Ver todas as anotações (${a.length})</summary>${a.slice().reverse().map(x=>`<div class="ex"><span>${pd(x.data).toLocaleDateString('pt-BR')}: ${MED.filter(([k])=>x[k]).map(([k,n])=>n+' '+String(x[k]).replace('.',',')).join(' · ')}</span><button class="btn s" data-delm="${esc(x.k)}" aria-label="Apagar">✕</button></div>`).join('')}</details></div>`}).join('');}
+$('#mD').value=iso(new Date());
+$('#mAdd').onclick=()=>{const o={p:$('#mP').value,data:$('#mD').value||iso(new Date())};let any=0;MED.forEach(([k])=>{const v=parseFloat(String($('#m_'+k).value).replace(',','.'));if(v){o[k]=v;any=1}});if(!any)return toast('Preencha pelo menos uma medida');put('medidas/'+uid(),o);MED.forEach(([k])=>$('#m_'+k).value='');toast('Medidas salvas')};
+$('#mCols').addEventListener('click',e=>{const b=e.target.closest('[data-delm]');if(b)del('medidas/'+b.dataset.delm)});
+function rMeses(){const today=iso(new Date()),M=mesOf(today),cur=M.antes?0:M.m,n=Math.max(3,cur+1),ps=Object.values(col('pesos')),ms=Object.values(col('medidas'));
+ $('#mesList').innerHTML=Array.from({length:n},(_,i)=>{const m=i+1,a=new Date(start().getTime()+i*30*864e5),b=new Date(a.getTime()+29*864e5),ai=iso(a),bi=iso(b);
+  const st=M.antes||m>cur?'prox':m<cur?'ok':'now';
+  const lbl=st==='ok'?'Mês concluído ✓':st==='now'?`Em andamento · dia ${M.dia} de 30`:(m===1&&M.antes?`Começa em ${M.faltam} dias`:'Próximo');
+  const ch=p=>{const w=ps.filter(x=>x.p===p&&x.data>=ai&&x.data<=bi).sort((x,y)=>x.data<y.data?-1:1);const c=ms.filter(x=>x.p===p&&x.cin&&x.data>=ai&&x.data<=bi).sort((x,y)=>x.data<y.data?-1:1);
+   const t=[];if(w.length>1){const d=w[w.length-1].kg-w[0].kg;t.push((d<=0?'−':'+')+Math.abs(d).toFixed(1).replace('.',',')+' kg')}if(c.length>1){const d=c[c.length-1].cin-c[0].cin;t.push((d<=0?'−':'+')+Math.abs(d).toFixed(1).replace('.',',')+' cm de cintura')}return t.length?t.join(' · '):'sem anotações suficientes'};
+  const col_=st==='ok'?'var(--fo)':st==='now'?'var(--ab)':'var(--line)';
+  return `<div class="card" style="border-top:8px solid ${col_}"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="font-size:24px">Mês ${m}</h3><span class="tag" style="background:${st==='prox'?'var(--mut)':col_}">${lbl}</span></div><p class="muted" style="margin:4px 0 8px">${a.toLocaleDateString('pt-BR')} a ${b.toLocaleDateString('pt-BR')}</p>${st==='now'?`<div class="meter" style="margin-bottom:8px"><i style="width:${M.dia/30*100}%"></i></div>`:''}${st!=='prox'?`<p style="margin:0"><span class="tag tL">Larissa</span> ${esc(ch('L'))}</p><p style="margin:6px 0 0"><span class="tag tM">Marido</span> ${esc(ch('M'))}</p>`:`<p class="muted" style="margin:0">${m===1?'Primeiro mês: semanas 1 a 4 do cardápio + 2 dias.':'O cardápio de 4 semanas recomeça. Tirem peso e medidas no primeiro dia.'}</p>`}</div>`}).join('');}
+$('#pD').value=iso(new Date());
+$('#pAdd').onclick=()=>{const k=parseFloat(String($('#pK').value).replace(',','.'));if(!k)return toast('Escreva o peso');put('pesos/'+uid(),{p:$('#pP').value,data:$('#pD').value||iso(new Date()),kg:k});$('#pK').value='';toast('Peso salvo')};
+$('#pCols').addEventListener('click',e=>{const b=e.target.closest('[data-delp]');if(b)del('pesos/'+b.dataset.delp)});
+
+/* ---------- RENDER ---------- */
+function render(){setSt();
+ if(tab==='hoje')rHoje();else if(tab==='semana')rSemana();else if(tab==='cozinhar')rCoz();else if(tab==='receitas')rRec();else if(tab==='compras')rCompras();else if(tab==='calorias')rCal();else if(tab==='lanches')rQuick();else if(tab==='progresso'){rProg();rMed();rMeses()}
+ $('#sub').textContent='Larissa e marido · '+mesTxt(iso(new Date()))}
+(function initWeek(){const P=planOf(iso(new Date()));$('#wSel').value=P.w;$('#cSel').value=P.w})();
+route();render();
+
+/* ---------- LOGIN E SINCRONIZAÇÃO ---------- */
+lsLoad();$('#auth').hidden=true;render();
+const show=w=>{$('#auth').hidden=!w;$('#fLogin').hidden=w!=='login';$('#fCasal').hidden=w!=='casal'};
+const traduz=m=>/Invalid login/i.test(m)?'E-mail ou senha errados.':/not confirmed/i.test(m)?'Confirme o e-mail antes de entrar (veja sua caixa de entrada e o spam).':/already registered/i.test(m)?'Esse e-mail já tem conta. Toque em "Já tenho conta".':/at least 6/i.test(m)?'A senha precisa ter pelo menos 6 caracteres.':/rate limit/i.test(m)?'Muitas tentativas. Espere alguns minutos.':m;
+let signup=false,chan=null,busy=false;
+const modoLogin=s=>{signup=s;$('#aBtn').textContent=s?'Criar conta':'Entrar';$('#aTroca').textContent=s?'Já tenho conta: entrar':'Ainda não tenho conta: criar conta';$('#aS').autocomplete=s?'new-password':'current-password'};
+$('#aTroca').onclick=()=>{modoLogin(!signup);$('#aErr').textContent=''};
+if(!window.supabase){show('login');$('#aErr').textContent='Não foi possível carregar. Verifique a internet e abra de novo.'}
+else{
+ SB=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+ $('#fLogin').onsubmit=async e=>{e.preventDefault();$('#aErr').textContent='';$('#aBtn').disabled=true;
+  const email=$('#aE').value.trim(),password=$('#aS').value;
+  const r=signup?await SB.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}}):await SB.auth.signInWithPassword({email,password});
+  $('#aBtn').disabled=false;
+  if(r.error){$('#aErr').textContent=traduz(r.error.message);return}
+  if(signup&&!r.data.session){modoLogin(false);$('#aErr').textContent='Conta criada! Abra o e-mail de confirmação, toque no link e depois entre aqui.'}};
+ $('#fCasal').onsubmit=async e=>{e.preventDefault();$('#cErr').textContent='';
+  const {data,error}=await SB.rpc('entrar_no_casal',{p_codigo:$('#cCod').value.trim(),p_pessoa:$('#cQuem').value,p_nome:$('#cNome').value.trim()});
+  if(error||!data){$('#cErr').textContent='Código errado, ou o casal já tem as duas pessoas.';return}iniciar()};
+ const sair=async()=>{try{await SB.auth.signOut()}catch(e){}if(chan){SB.removeChannel(chan);chan=null}EU=null;mem={};PEND={};lsSave();mode='';show('login');render()};
+ $('#sair').onclick=sair;$('#cSair').onclick=sair;
+ async function iniciar(){if(busy)return;busy=true;
+  try{
+   const {data:{user}}=await SB.auth.getUser();if(!user){show('login');return}
+   const {data:m}=await SB.from('membros').select('pessoa,nome').eq('user_id',user.id).maybeSingle();
+   if(!m){show('casal');return}
+   EU=m.pessoa;show(null);['#exP','#pP','#mP'].forEach(s=>{$(s).value=EU});
+   const {data,error}=await SB.from('kv').select('path,data');
+   if(!error){const nm={};data.forEach(r=>{nm[r.path]=r.data});for(const p in PEND){if(PEND[p]===null)delete nm[p];else nm[p]=PEND[p]}mem=nm;mode=Object.keys(PEND).length?'off':'db';lsSave();flush()}else mode='off';
+   render();
+   if(!chan)chan=SB.channel('kv-casal').on('postgres_changes',{event:'*',schema:'public',table:'kv'},p=>{if(p.eventType==='DELETE'){if(p.old&&p.old.path)delete mem[p.old.path]}else if(p.new&&p.new.path)mem[p.new.path]=p.new.data;lsSave();render()}).subscribe();
+  }catch(e){mode='off';setSt()}finally{busy=false}}
+ SB.auth.onAuthStateChange((ev,s)=>{if(ev==='SIGNED_OUT'){show('login');return}if(s)setTimeout(iniciar,0);else if(ev==='INITIAL_SESSION')show('login')});
+ addEventListener('online',()=>{if(EU)iniciar()});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&EU)iniciar()});
+}
+/* ---------- INSTALAR ---------- */
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+let instEv=null;const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#instalar').hidden=false});
+if(!standalone&&/iphone|ipad|ipod/i.test(navigator.userAgent))$('#instalar').hidden=false;
+$('#instalar').onclick=async()=>{if(instEv){instEv.prompt();await instEv.userChoice;instEv=null;$('#instalar').hidden=true}else toast('No iPhone: toque em Compartilhar e depois em "Adicionar à Tela de Início"')};
+}
+</script>
+</body>
+</html>
