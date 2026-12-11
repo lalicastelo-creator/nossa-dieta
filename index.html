@@ -195,7 +195,7 @@ details.rec summary::-webkit-details-marker{display:none}
   <div class="card"><span class="muted">Já gasto (itens marcados)</span><b id="cpTot">R$ 0,00</b><span class="muted" id="cpCnt"></span></div>
   <div class="card"><span class="muted">Falta gastar</span><b id="cpFalta">R$ 0,00</b><span class="muted" id="cpSem"></span></div>
  </div>
- <p class="muted">Os preços que você anota entram na <b>previsão</b>. Quando comprar de verdade, atualize o preço se mudou e marque o item: aí ele passa para o <b>já gasto</b>. Itens sem preço não entram na previsão. Frutas e itens por unidade: escreva o preço de cada um e ele multiplica pela quantidade. Carnes, legumes e o que vai por peso: escreva o preço do quilo. Se não disser quanto comprou, ele usa a quantidade do plano. Toque no lápis ✎ para editar qualquer item: nome, quantidade do mês e a embalagem em que você compra (ex.: ovos em bandeja de 20 a R$ 13,50). Aí é só dizer quantas comprou que ele calcula o total e quanto do mês está coberto.</p>
+ <p class="muted">Os preços que você anota entram na <b>previsão</b>. Quando comprar de verdade, atualize o preço se mudou e marque o item: aí ele passa para o <b>já gasto</b>. Itens sem preço não entram na previsão. Em cada item escolha se comprou por <b>un</b>, por <b>kg</b> ou pela embalagem, e escreva o preço daquele jeito: ele multiplica pela quantidade. Se não disser quanto comprou, usa a quantidade do plano (aparece em cinza). Toque no lápis ✎ para editar qualquer item: nome, quantidade do mês e a embalagem em que você compra (ex.: ovos em bandeja de 20 a R$ 13,50). Aí é só dizer quantas comprou que ele calcula o total e quanto do mês está coberto.</p>
  <div class="card" style="margin-bottom:10px">
   <h3 style="font-size:20px;margin-bottom:8px">Adicionar item fora da lista</h3>
   <div class="form"><input id="cpN" placeholder="Produto" aria-label="Produto"><input id="cpQ" placeholder="Quantidade (ex.: 1 pacote)" aria-label="Quantidade"><input id="cpP" type="number" step="0.01" min="0" placeholder="Preço R$" aria-label="Preço"><button class="btn p" id="cpAdd">Adicionar</button></div>
@@ -491,14 +491,23 @@ const nb=v=>{const x=parseFloat(String(v??'').replace(',','.'));return isNaN(x)?
 const n2=v=>v==null?'':String(v).replace('.',',');
 function itemOf(def,s){/* junta o item padrão com o que vocês editaram */
  const d=def||[];return {n:s.n??d[1]??'',q:s.q??d[2]??'',base:s.base??d[3]??0,u:s.u??d[4]??'un',pk:s.pk!==undefined?s.pk:(d[5]||null)}}
-const punOf=(s,it)=>!it.pk&&it.u==='un'?(s.pun!=null?s.pun:(s.pr!=null&&s.pun===undefined?s.pr:null)):null;
-function prevOf(s,it){const pu=punOf(s,it);if(pu!=null)return (s.bq!=null?s.bq:(it.base||0))*pu;if(it.pk&&it.pk.pr!=null){const q=s.pn!=null?s.pn:(it.pk.tam?Math.ceil((it.base||0)/it.pk.tam):0);return q*it.pk.pr}
- if(!it.pk&&it.u!=='un'&&s.pkg!=null){const kg=s.bq?s.bq*(UN[s.bu||'kg']||1)/1000:(it.base||0)/1000;return kg*s.pkg}return Number(s.pr)||0}
-function precoOf(s,it){const pu=punOf(s,it);if(pu!=null)return (s.bq!=null?s.bq:(it.base||0))*pu;if(it.pk&&it.pk.pr!=null&&s.pn!=null)return s.pn*it.pk.pr;if(!it.pk&&it.u!=='un'&&s.pkg!=null&&s.bq)return s.bq*(UN[s.bu||'kg']||1)/1000*s.pkg;return Number(s.pr)||0}
+/* modo de compra: 'un' (preço de cada), 'kg' (preço do quilo) ou 'pk' (preço da embalagem) */
+function nz(s,it){
+ if(s.mode)return {mode:s.mode==='pk'&&!it.pk?'un':s.mode,q:s.q2,p:s.p2};
+ if(it.pk&&(s.pn!=null||(it.pk&&it.pk.pr!=null)))return {mode:'pk',q:s.pn,p:it.pk.pr};
+ if(s.pkg!=null)return {mode:'kg',q:s.bq!=null?s.bq*(UN[s.bu||'kg']||1)/1000:null,p:s.pkg};
+ if(s.pun!=null)return {mode:'un',q:s.bq,p:s.pun};
+ if(it.u==='un'&&!it.pk&&s.pr!=null&&!s.custom)return {mode:'un',q:s.bq,p:s.pr};
+ return {mode:it.pk?'pk':it.u==='un'?'un':'kg',q:s.bq!=null&&it.u==='un'?s.bq:null,p:null};
+}
+function defQ(mode,it){if(mode==='un')return it.u==='un'?it.base||null:null;if(mode==='kg')return it.u!=='un'?(it.base||0)/1000||null:null;if(mode==='pk')return it.pk&&it.pk.tam?Math.ceil((it.base||0)/it.pk.tam)||null:null;return null}
+function precoOf(s,it){const z=nz(s,it);if(z.p==null)return Number(s.pr)||0;const q=z.q!=null?z.q:defQ(z.mode,it);return (q||0)*z.p}
+const prevOf=precoOf;
+function haveOf(s,it){const z=nz(s,it);if(z.q==null)return null;if(z.mode==='pk'&&it.pk)return z.q*(it.pk.tam||0);if(z.mode==='kg'&&it.u!=='un')return z.q*1000;if(z.mode==='un'&&it.u==='un')return z.q;return null}
 function rCompras(){const st=col('compras');let tot=0,cnt=0,all=0,prev=0,sem=0;const hid=[];
  const row=(id,def,custom)=>{const s=st[id]||{},it=itemOf(def,s);if(s.hide){hid.push([id,it]);return ''}
-  all++;const pr=precoOf(s,it),pv=prevOf(s,it);prev+=pv;if(!pv)sem++;if(s.ok){cnt++;tot+=pr||pv}
-  let have=null;if(it.pk&&s.pn!=null)have=s.pn*(it.pk.tam||0);else if(s.bq)have=s.bq*(UN[s.bu||(it.u==='un'?'un':'kg')]||1);
+  all++;const pr=precoOf(s,it);prev+=pr;if(!pr)sem++;if(s.ok){cnt++;tot+=pr}
+  const have=haveOf(s,it);
   const cov=have!=null&&it.base?(pc=>`<span class="cov ${pc>=100?'full':''}">cobre ${pc}%</span>`)(Math.round(have/it.base*100)):'';
   const uo=it.u==='un'?['un']:['g','kg','ml','L'],uu=it.u==='un'?'':it.u;
   if(cpEd===id)return `<div class="it" style="display:block"><div class="card" style="background:var(--bg)"><b>Editar item</b>
@@ -507,12 +516,11 @@ function rCompras(){const st=col('compras');let tot=0,cnt=0,all=0,prev=0,sem=0;c
    <p class="muted" style="margin:8px 0 4px">Embalagem (opcional): como você costuma comprar</p>
    <div class="form"><input data-e="pnm" value="${esc(it.pk?it.pk.nm:'')}" placeholder="Nome (ex.: bandeja, pote, pacote)" aria-label="Nome da embalagem"><input data-e="ptam" type="text" inputmode="decimal" value="${n2(it.pk?it.pk.tam:'')}" placeholder="Quanto vem (ex.: 20)" aria-label="Quanto vem na embalagem"><input data-e="ppr" type="text" inputmode="decimal" value="${n2(it.pk?it.pk.pr:'')}" placeholder="Preço de cada R$" aria-label="Preço de cada embalagem"></div>
    <div class="form" style="margin-top:10px"><button class="btn p" data-sv="${esc(id)}">Salvar</button><button class="btn" data-cx="1">Cancelar</button><button class="btn" data-hd="${esc(id)}">${custom?'Apagar item':'Tirar da lista'}</button></div></div></div>`;
-  const pkTxt=it.pk?`${esc(it.pk.nm)} de ${n2(it.pk.tam)}${uu?(' '+uu):''}`:'';
-  const inputs=it.pk?`<span class="muted">Comprei</span><input type="text" inputmode="decimal" placeholder="qtd" value="${n2(s.pn)}" data-cp="${esc(id)}" data-f="pn" aria-label="Quantas embalagens" style="width:80px"><span class="muted">${pkTxt} a R$</span><input type="text" inputmode="decimal" placeholder="cada" value="${n2(it.pk.pr)}" data-cp="${esc(id)}" data-f="pkpr" aria-label="Preço de cada embalagem" style="width:90px">${pr?`<b>= ${brl(pr)}</b>`:''}`
-   :custom?`<input type="text" inputmode="decimal" placeholder="R$ total" value="${n2(s.pr)}" data-cp="${esc(id)}" data-f="pr" aria-label="Preço pago">`
-   :it.u==='un'?`<span class="muted">Comprei</span><input type="text" inputmode="decimal" placeholder="${n2(it.base)||'qtd'}" value="${n2(s.bq)}" data-cp="${esc(id)}" data-f="bq" aria-label="Quantidade comprada" style="width:80px"><span class="muted">un a R$</span><input type="text" inputmode="decimal" placeholder="cada" value="${n2(punOf(s,it))}" data-cp="${esc(id)}" data-f="pun" aria-label="Preço de cada unidade" style="width:90px">${pr?`<b>= ${brl(pr)}</b>`:''}`
-   :`<span class="muted">Comprei</span><input type="text" inputmode="decimal" placeholder="${n2((it.base||0)/1000)||'qtd'}" value="${n2(s.bq)}" data-cp="${esc(id)}" data-f="bq" aria-label="Quantidade comprada" style="width:80px"><select data-cp="${esc(id)}" data-f="bu" aria-label="Unidade">${uo.map(o=>`<option ${((s.bu||(it.u==='un'?'un':'kg'))===o)?'selected':''}>${o}</option>`).join('')}</select>${it.u!=='un'?`<span class="muted">a R$</span><input type="text" inputmode="decimal" placeholder="o kg" value="${n2(s.pkg)}" data-cp="${esc(id)}" data-f="pkg" aria-label="Preço do quilo" style="width:90px">`:''}${(it.u!=='un'&&s.pkg!=null)?`<b>= ${brl(prevOf(s,it))}</b>`:`<input type="text" inputmode="decimal" placeholder="R$ total" value="${n2(s.pr)}" data-cp="${esc(id)}" data-f="pr" aria-label="Preço pago" style="width:100px">`}`;
-  return `<div class="it ${s.ok?'ok':''}"><input type="checkbox" class="chk" data-cp="${esc(id)}" data-f="ok" ${s.ok?'checked':''} aria-label="Comprado"><div><div class="nm"><b>${esc(it.n)}</b></div><span class="muted">${esc(it.q)}</span> ${cov}${(()=>{const pv=prevOf(s,it);return pv&&pr&&Math.abs(pv-pr)>0.005?` <span class="cov">previsão ${brl(pv)}</span>`:''})()}</div><button class="btn s" data-ed="${esc(id)}" aria-label="Editar item">✎</button>
+  const z=nz(s,it),dq=defQ(z.mode,it);
+  const opts=[['un','un'],['kg','kg']].concat(it.pk?[['pk',`${it.pk.nm} (${n2(it.pk.tam)}${it.u==='un'?'':' g'})`]]:[]);
+  const lbl=z.mode==='un'?'cada':z.mode==='kg'?'o kg':'cada '+it.pk.nm;
+  const inputs=`<span class="muted">Comprei</span><input type="text" inputmode="decimal" placeholder="${dq!=null?n2(Math.round(dq*100)/100):'qtd'}" value="${n2(z.q)}" data-cp="${esc(id)}" data-f="q2" aria-label="Quantidade comprada" style="width:76px"><select data-cp="${esc(id)}" data-f="mode" aria-label="Comprei por">${opts.map(o=>`<option value="${o[0]}" ${o[0]===z.mode?'selected':''}>${esc(o[1])}</option>`).join('')}</select><span class="muted">a R$</span><input type="text" inputmode="decimal" placeholder="${esc(lbl)}" value="${n2(z.p)}" data-cp="${esc(id)}" data-f="p2" aria-label="Preço (${esc(lbl)})" style="width:90px">${pr?`<b>= ${brl(pr)}</b>`:''}${z.p!=null&&z.q==null&&dq==null?'<span class="muted">escreva a quantidade</span>':''}`;
+  return `<div class="it ${s.ok?'ok':''}"><input type="checkbox" class="chk" data-cp="${esc(id)}" data-f="ok" ${s.ok?'checked':''} aria-label="Comprado"><div><div class="nm"><b>${esc(it.n)}</b></div><span class="muted">${esc(it.q)}</span> ${cov}</div><button class="btn s" data-ed="${esc(id)}" aria-label="Editar item">✎</button>
   <div class="in">${inputs}</div></div>`};
  let h=CP.map(([c,its])=>{const r=its.map(i=>row(i[0],i,false)).join('');return r?`<div class="cat"><h3>${c}</h3>${r}</div>`:''}).join('');
  const cus=Object.entries(st).filter(([k,v])=>v.custom).sort((a,b)=>(a[1].ts||0)-(b[1].ts||0));
@@ -524,9 +532,9 @@ function rCompras(){const st=col('compras');let tot=0,cnt=0,all=0,prev=0,sem=0;c
  $('#cpPrev').textContent=brl(prev);$('#cpPrevD').textContent=brl(prev/30)+' por dia';$('#cpTot').textContent=brl(tot);$('#cpCnt').textContent=cnt+' de '+all+' itens';$('#cpFalta').textContent=brl(Math.max(0,prev-tot));$('#cpSem').textContent=sem?sem+' itens ainda sem preço':'todos com preço ✓';}
 const defOf=id=>{for(const [,its] of CP)for(const i of its)if(i[0]===id)return i;return null};
 $('#cpList').addEventListener('change',e=>{const id=e.target.dataset.cp,f=e.target.dataset.f;if(!id)return;const s={...(get('compras/'+id)||{})};
- if(f==='ok')s.ok=e.target.checked;else if(f==='bu')s.bu=e.target.value;
- else if(f==='pkpr'){const it=itemOf(defOf(id),s);s.pk={...(it.pk||{}),pr:nb(e.target.value)}}
- else{s[f]=nb(e.target.value);if(f==='pun')delete s.pr}
+ if(f==='ok'){s.ok=e.target.checked}else{const it=itemOf(defOf(id),s),z=nz(s,it);s.mode=z.mode;s.q2=z.q??null;s.p2=z.p??null;
+  if(f==='mode'){s.mode=e.target.value;s.q2=null}else s[f]=nb(e.target.value);
+  ['pn','pkg','pun','bq','bu'].forEach(k=>delete s[k]);if(s.p2!=null)delete s.pr}
  put('compras/'+id,s)});
 $('#cpList').addEventListener('click',e=>{const t=e.target;
  const ed=t.closest('[data-ed]');if(ed){cpEd=ed.dataset.ed;rCompras();return}
@@ -537,7 +545,7 @@ $('#cpList').addEventListener('click',e=>{const t=e.target;
  const hd=t.closest('[data-hd]');if(hd){const id=hd.dataset.hd,s=get('compras/'+id)||{};cpEd=null;if(s.custom)del('compras/'+id);else put('compras/'+id,{...s,hide:true});return}
  const un=t.closest('[data-un]');if(un){const id=un.dataset.un,s={...(get('compras/'+id)||{})};delete s.hide;put('compras/'+id,s)}});
 $('#cpAdd').onclick=()=>{const n=$('#cpN').value.trim();if(!n)return toast('Escreva o produto');const p=parseFloat($('#cpP').value);put('compras/x'+uid(),{custom:true,n,q:$('#cpQ').value.trim(),pr:isNaN(p)?null:p,ok:!isNaN(p),ts:Date.now()});$('#cpN').value='';$('#cpQ').value='';$('#cpP').value='';toast('Item adicionado')};
-let cz=0;$('#cpClear').onclick=()=>{if(!cz){cz=1;$('#cpClear').textContent='Toque de novo para zerar';setTimeout(()=>{cz=0;$('#cpClear').textContent='Zerar o mês'},3000);return}cz=0;$('#cpClear').textContent='Zerar o mês';Object.entries(col('compras')).forEach(([k,v])=>{const s={...v};['ok','pr','bq','bu','pn'].forEach(f=>delete s[f]);put('compras/'+k,s)});toast('Compras zeradas; suas edições e preços por embalagem continuam')};
+let cz=0;$('#cpClear').onclick=()=>{if(!cz){cz=1;$('#cpClear').textContent='Toque de novo para zerar';setTimeout(()=>{cz=0;$('#cpClear').textContent='Zerar o mês'},3000);return}cz=0;$('#cpClear').textContent='Zerar o mês';Object.entries(col('compras')).forEach(([k,v])=>{const s={...v};['ok','pr','bq','bu','pn','q2'].forEach(f=>delete s[f]);put('compras/'+k,s)});toast('Compras zeradas; suas edições e preços por embalagem continuam')};
 
 /* ---------- CALORIAS / LANCHES / PROGRESSO ---------- */
 function rCal(){
