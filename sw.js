@@ -1,4 +1,4 @@
-const CACHE = 'nossa-dieta-v4';
+const CACHE = 'nossa-dieta-v5';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './supabase.js', './591.supabase.js', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './favicon.png'];
 
 self.addEventListener('install', e => {

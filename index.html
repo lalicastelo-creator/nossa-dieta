@@ -195,7 +195,7 @@ details.rec summary::-webkit-details-marker{display:none}
   <div class="card"><span class="muted">Já gasto (itens marcados)</span><b id="cpTot">R$ 0,00</b><span class="muted" id="cpCnt"></span></div>
   <div class="card"><span class="muted">Falta gastar</span><b id="cpFalta">R$ 0,00</b><span class="muted" id="cpSem"></span></div>
  </div>
- <p class="muted">Os preços que você anota entram na <b>previsão</b>. Quando comprar de verdade, atualize o preço se mudou e marque o item: aí ele passa para o <b>já gasto</b>. Itens sem preço não entram na previsão. Toque no lápis ✎ para editar qualquer item: nome, quantidade do mês e a embalagem em que você compra (ex.: ovos em bandeja de 20 a R$ 13,50). Aí é só dizer quantas comprou que ele calcula o total e quanto do mês está coberto.</p>
+ <p class="muted">Os preços que você anota entram na <b>previsão</b>. Quando comprar de verdade, atualize o preço se mudou e marque o item: aí ele passa para o <b>já gasto</b>. Itens sem preço não entram na previsão. Frutas e itens por unidade: escreva o preço de cada um e ele multiplica pela quantidade. Carnes, legumes e o que vai por peso: escreva o preço do quilo. Se não disser quanto comprou, ele usa a quantidade do plano. Toque no lápis ✎ para editar qualquer item: nome, quantidade do mês e a embalagem em que você compra (ex.: ovos em bandeja de 20 a R$ 13,50). Aí é só dizer quantas comprou que ele calcula o total e quanto do mês está coberto.</p>
  <div class="card" style="margin-bottom:10px">
   <h3 style="font-size:20px;margin-bottom:8px">Adicionar item fora da lista</h3>
   <div class="form"><input id="cpN" placeholder="Produto" aria-label="Produto"><input id="cpQ" placeholder="Quantidade (ex.: 1 pacote)" aria-label="Quantidade"><input id="cpP" type="number" step="0.01" min="0" placeholder="Preço R$" aria-label="Preço"><button class="btn p" id="cpAdd">Adicionar</button></div>
@@ -491,9 +491,10 @@ const nb=v=>{const x=parseFloat(String(v??'').replace(',','.'));return isNaN(x)?
 const n2=v=>v==null?'':String(v).replace('.',',');
 function itemOf(def,s){/* junta o item padrão com o que vocês editaram */
  const d=def||[];return {n:s.n??d[1]??'',q:s.q??d[2]??'',base:s.base??d[3]??0,u:s.u??d[4]??'un',pk:s.pk!==undefined?s.pk:(d[5]||null)}}
-function prevOf(s,it){if(it.pk&&it.pk.pr!=null){const q=s.pn!=null?s.pn:(it.pk.tam?Math.ceil((it.base||0)/it.pk.tam):0);return q*it.pk.pr}
+const punOf=(s,it)=>!it.pk&&it.u==='un'?(s.pun!=null?s.pun:(s.pr!=null&&s.pun===undefined?s.pr:null)):null;
+function prevOf(s,it){const pu=punOf(s,it);if(pu!=null)return (s.bq!=null?s.bq:(it.base||0))*pu;if(it.pk&&it.pk.pr!=null){const q=s.pn!=null?s.pn:(it.pk.tam?Math.ceil((it.base||0)/it.pk.tam):0);return q*it.pk.pr}
  if(!it.pk&&it.u!=='un'&&s.pkg!=null){const kg=s.bq?s.bq*(UN[s.bu||'kg']||1)/1000:(it.base||0)/1000;return kg*s.pkg}return Number(s.pr)||0}
-function precoOf(s,it){if(it.pk&&it.pk.pr!=null&&s.pn!=null)return s.pn*it.pk.pr;if(!it.pk&&it.u!=='un'&&s.pkg!=null&&s.bq)return s.bq*(UN[s.bu||'kg']||1)/1000*s.pkg;return Number(s.pr)||0}
+function precoOf(s,it){const pu=punOf(s,it);if(pu!=null)return (s.bq!=null?s.bq:(it.base||0))*pu;if(it.pk&&it.pk.pr!=null&&s.pn!=null)return s.pn*it.pk.pr;if(!it.pk&&it.u!=='un'&&s.pkg!=null&&s.bq)return s.bq*(UN[s.bu||'kg']||1)/1000*s.pkg;return Number(s.pr)||0}
 function rCompras(){const st=col('compras');let tot=0,cnt=0,all=0,prev=0,sem=0;const hid=[];
  const row=(id,def,custom)=>{const s=st[id]||{},it=itemOf(def,s);if(s.hide){hid.push([id,it]);return ''}
   all++;const pr=precoOf(s,it),pv=prevOf(s,it);prev+=pv;if(!pv)sem++;if(s.ok){cnt++;tot+=pr||pv}
@@ -509,8 +510,9 @@ function rCompras(){const st=col('compras');let tot=0,cnt=0,all=0,prev=0,sem=0;c
   const pkTxt=it.pk?`${esc(it.pk.nm)} de ${n2(it.pk.tam)}${uu?(' '+uu):''}`:'';
   const inputs=it.pk?`<span class="muted">Comprei</span><input type="text" inputmode="decimal" placeholder="qtd" value="${n2(s.pn)}" data-cp="${esc(id)}" data-f="pn" aria-label="Quantas embalagens" style="width:80px"><span class="muted">${pkTxt} a R$</span><input type="text" inputmode="decimal" placeholder="cada" value="${n2(it.pk.pr)}" data-cp="${esc(id)}" data-f="pkpr" aria-label="Preço de cada embalagem" style="width:90px">${pr?`<b>= ${brl(pr)}</b>`:''}`
    :custom?`<input type="text" inputmode="decimal" placeholder="R$ total" value="${n2(s.pr)}" data-cp="${esc(id)}" data-f="pr" aria-label="Preço pago">`
-   :`<span class="muted">Comprei</span><input type="text" inputmode="decimal" placeholder="qtd" value="${n2(s.bq)}" data-cp="${esc(id)}" data-f="bq" aria-label="Quantidade comprada" style="width:80px"><select data-cp="${esc(id)}" data-f="bu" aria-label="Unidade">${uo.map(o=>`<option ${((s.bu||(it.u==='un'?'un':'kg'))===o)?'selected':''}>${o}</option>`).join('')}</select>${it.u!=='un'?`<span class="muted">a R$</span><input type="text" inputmode="decimal" placeholder="o kg" value="${n2(s.pkg)}" data-cp="${esc(id)}" data-f="pkg" aria-label="Preço do quilo" style="width:90px">`:''}${(it.u!=='un'&&s.pkg!=null&&s.bq)?`<b>= ${brl(pr)}</b>`:`<input type="text" inputmode="decimal" placeholder="R$ total" value="${n2(s.pr)}" data-cp="${esc(id)}" data-f="pr" aria-label="Preço pago" style="width:100px">`}`;
-  return `<div class="it ${s.ok?'ok':''}"><input type="checkbox" class="chk" data-cp="${esc(id)}" data-f="ok" ${s.ok?'checked':''} aria-label="Comprado"><div><div class="nm"><b>${esc(it.n)}</b></div><span class="muted">${esc(it.q)}</span> ${cov}${(()=>{const pv=prevOf(s,it);return pv&&Math.abs(pv-pr)>0.005?` <span class="cov">previsão ${brl(pv)}</span>`:''})()}</div><button class="btn s" data-ed="${esc(id)}" aria-label="Editar item">✎</button>
+   :it.u==='un'?`<span class="muted">Comprei</span><input type="text" inputmode="decimal" placeholder="${n2(it.base)||'qtd'}" value="${n2(s.bq)}" data-cp="${esc(id)}" data-f="bq" aria-label="Quantidade comprada" style="width:80px"><span class="muted">un a R$</span><input type="text" inputmode="decimal" placeholder="cada" value="${n2(punOf(s,it))}" data-cp="${esc(id)}" data-f="pun" aria-label="Preço de cada unidade" style="width:90px">${pr?`<b>= ${brl(pr)}</b>`:''}`
+   :`<span class="muted">Comprei</span><input type="text" inputmode="decimal" placeholder="${n2((it.base||0)/1000)||'qtd'}" value="${n2(s.bq)}" data-cp="${esc(id)}" data-f="bq" aria-label="Quantidade comprada" style="width:80px"><select data-cp="${esc(id)}" data-f="bu" aria-label="Unidade">${uo.map(o=>`<option ${((s.bu||(it.u==='un'?'un':'kg'))===o)?'selected':''}>${o}</option>`).join('')}</select>${it.u!=='un'?`<span class="muted">a R$</span><input type="text" inputmode="decimal" placeholder="o kg" value="${n2(s.pkg)}" data-cp="${esc(id)}" data-f="pkg" aria-label="Preço do quilo" style="width:90px">`:''}${(it.u!=='un'&&s.pkg!=null)?`<b>= ${brl(prevOf(s,it))}</b>`:`<input type="text" inputmode="decimal" placeholder="R$ total" value="${n2(s.pr)}" data-cp="${esc(id)}" data-f="pr" aria-label="Preço pago" style="width:100px">`}`;
+  return `<div class="it ${s.ok?'ok':''}"><input type="checkbox" class="chk" data-cp="${esc(id)}" data-f="ok" ${s.ok?'checked':''} aria-label="Comprado"><div><div class="nm"><b>${esc(it.n)}</b></div><span class="muted">${esc(it.q)}</span> ${cov}${(()=>{const pv=prevOf(s,it);return pv&&pr&&Math.abs(pv-pr)>0.005?` <span class="cov">previsão ${brl(pv)}</span>`:''})()}</div><button class="btn s" data-ed="${esc(id)}" aria-label="Editar item">✎</button>
   <div class="in">${inputs}</div></div>`};
  let h=CP.map(([c,its])=>{const r=its.map(i=>row(i[0],i,false)).join('');return r?`<div class="cat"><h3>${c}</h3>${r}</div>`:''}).join('');
  const cus=Object.entries(st).filter(([k,v])=>v.custom).sort((a,b)=>(a[1].ts||0)-(b[1].ts||0));
@@ -524,7 +526,7 @@ const defOf=id=>{for(const [,its] of CP)for(const i of its)if(i[0]===id)return i
 $('#cpList').addEventListener('change',e=>{const id=e.target.dataset.cp,f=e.target.dataset.f;if(!id)return;const s={...(get('compras/'+id)||{})};
  if(f==='ok')s.ok=e.target.checked;else if(f==='bu')s.bu=e.target.value;
  else if(f==='pkpr'){const it=itemOf(defOf(id),s);s.pk={...(it.pk||{}),pr:nb(e.target.value)}}
- else{s[f]=nb(e.target.value)}
+ else{s[f]=nb(e.target.value);if(f==='pun')delete s.pr}
  put('compras/'+id,s)});
 $('#cpList').addEventListener('click',e=>{const t=e.target;
  const ed=t.closest('[data-ed]');if(ed){cpEd=ed.dataset.ed;rCompras();return}
